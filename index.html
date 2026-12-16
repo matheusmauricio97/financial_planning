@@ -72,9 +72,29 @@ main{max-width:560px;margin:0 auto;padding:16px 16px 130px;display:grid;gap:14px
 nav{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(540px,calc(100% - 20px));background:light-dark(rgba(248,248,246,.92),rgba(30,30,32,.92));backdrop-filter:blur(14px);border-radius:32px;display:flex;padding:6px;box-shadow:0 8px 30px rgba(0,0,0,.14);z-index:6}
 nav a{flex:1;display:grid;justify-items:center;gap:2px;padding:8px 2px;border-radius:26px;font-size:13px;color:var(--mut);text-decoration:none;min-height:56px}
 nav a.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.08)}
-nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav a svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav .brand{display:none}
+.col{display:grid;gap:14px;align-content:start}
+@media (min-width:640px) and (max-width:959px){main{max-width:720px}}
+@media (min-width:960px){
+ nav{left:0;top:0;bottom:0;transform:none;width:248px;border-radius:0;flex-direction:column;justify-content:flex-start;gap:4px;padding:20px 14px;background:var(--card);backdrop-filter:none;box-shadow:none;border-right:1px solid var(--line);z-index:7}
+ nav .brand{display:flex;align-items:center;gap:12px;padding:0 6px 22px;font-size:17px;line-height:1.15}
+ nav a{flex:none;display:flex;align-items:center;gap:14px;padding:12px 16px;min-height:48px;font-size:16px;border-radius:16px}
+ nav a:hover{background:var(--bg);color:var(--ink)}
+ nav a.on{background:var(--btn);color:var(--btnInk);box-shadow:none}
+ .top{padding:18px 40px 18px 288px}.top .logo{display:none}.top h1{font-size:32px}
+ main{max-width:1240px;margin:0;padding:28px 40px 48px 288px;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+ main>.w{grid-column:1/-1}
+ .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .card{padding:26px 28px}
+ button.li:hover,.li button.t:hover{opacity:.75}
+ .ov{align-items:center}
+ .sheet{width:min(540px,92vw);border-radius:28px;max-height:86vh}
+ .toast{bottom:28px}
+}
 </style>
 <nav id="nav">
+  <div class="brand"><div class="logo" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="none" stroke="#3a3a3a" stroke-width="3"/><path d="M13 3a10 10 0 0 1 10 10" fill="none" stroke="#c6ff4d" stroke-width="3" stroke-linecap="round"/><text x="13" y="17.5" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="800" font-size="12" fill="#c6ff4d">$</text></svg></div><b>Organizando<br>suas finanças</b></div>
   <a href="#inicio" data-v="inicio"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Início</a>
   <a href="#lancamentos" data-v="lancamentos"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Lançar</a>
   <a href="#contas" data-v="contas"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg>Contas</a>
@@ -215,8 +235,8 @@ function month(){
  return {k,tx,inc,out,bills,ti,to,tb,cats,bySub,incCats,inSub,per,left:ti-to-tb,paid:bills.filter(b=>b.isPaid).length};
 }
 const ring=(p,c,s=64)=>{const r=s/2-6,L=2*Math.PI*r;return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true"><circle cx="${s/2}" cy="${s/2}" r="${r}" fill="none" stroke="${c}" stroke-opacity=".22" stroke-width="6"/><circle cx="${s/2}" cy="${s/2}" r="${r}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${L*Math.min(p,1)} ${L}" transform="rotate(-90 ${s/2} ${s/2})"/><text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" font-size="${s/4.2}" font-weight="700" fill="currentColor">${Math.round(p*100)}%</text></svg>`};
-const monthNav=()=>`<div class="month"><button class="rb" data-a="prev" aria-label="Mês anterior">‹</button><h2>${MESES[cur.m][0].toUpperCase()+MESES[cur.m].slice(1)} ${cur.y}</h2><button class="rb" data-a="next" aria-label="Próximo mês">›</button></div>`;
-const sampleNote=()=>S.sample?`<p class="note">Dados de exemplo — apague em Mais › Começar do zero.</p>`:'';
+const monthNav=()=>`<div class="month w"><button class="rb" data-a="prev" aria-label="Mês anterior">‹</button><h2>${MESES[cur.m][0].toUpperCase()+MESES[cur.m].slice(1)} ${cur.y}</h2><button class="rb" data-a="next" aria-label="Próximo mês">›</button></div>`;
+const sampleNote=()=>S.sample?`<p class="note w">Dados de exemplo — apague em Mais › Começar do zero.</p>`:'';
 const catBar=M=>{const tot=M.ti>M.to+M.tb?M.ti:M.to+M.tb;return `<div class="bar">${M.cats.map(([n,v])=>`<i style="width:${v/tot*100}%;background:${catOf(n).c}" title="${esc(n)}"></i>`).join('')}</div>`};
 const dueTxt=b=>{const due=new Date(cur.y,cur.m,b.day),d=Math.round((due-new Date(today.getFullYear(),today.getMonth(),today.getDate()))/864e5);return b.isPaid?'paga':d<0?`<span style="color:var(--red)">atrasada ${-d}d</span>`:d===0?'vence hoje':d===1?'vence amanhã':`vence dia ${b.day}`};
 const billRow=b=>`<div class="li ${b.isPaid?'done':''}"><button class="chk ${b.isPaid?'on':''}" data-a="pay" data-id="${b.id}" aria-label="Marcar ${esc(b.name)} como paga">${b.isPaid?'✓':''}</button><button class="t" style="text-align:left" data-a="editBill" data-id="${b.id}"><div>${esc(b.name)}</div><div><span class="dot" style="background:${catOf(b.cat).c}"></span>${lbl(b)} ·${dueTxt(b)} · ${esc(b.who)}</div></button><span class="v">${brl0(b.amt)}</span></div>`;
@@ -230,7 +250,7 @@ inicio(){
  const M=month(),h=today.getHours(),sd=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
  const pend=M.bills.filter(b=>!b.isPaid).slice(0,3);
  return `
- <section class="card">
+ <section class="card w">
   <div class="mut">${sd} · ${MESES[cur.m]} de ${cur.y}</div>
   <div class="mut" style="margin-top:14px">Sobra neste mês</div>
   <div class="big" style="${M.left<0?'color:var(--red)':''}">${brl(M.left)}</div>
@@ -261,13 +281,14 @@ lancamentos(){
  const list=M.tx.filter(t=>filt==='Todos'||(filt==='Receitas'?t.type==='in':filt==='Gastos'?t.type==='out':t.who===filt)).sort((a,b)=>b.date.localeCompare(a.date));
  return `
  ${monthNav()}
- <div class="tiles" style="margin:0"><div class="tile"><span>Entrou</span><b>${brl0(M.ti)}</b></div><div class="tile"><span>Saiu (com contas)</span><b>${brl0(M.to+M.tb)}</b></div></div>
- <div class="row" style="gap:10px"><button class="go" data-a="newTx" data-t="out" style="margin:0">− Gasto</button><button class="go" data-a="newTx" data-t="in" style="margin:0;background:var(--lime);color:#111">+ Receita</button></div>
+ <div class="tiles w" style="margin:0"><div class="tile"><span>Entrou</span><b>${brl0(M.ti)}</b></div><div class="tile"><span>Saiu (com contas)</span><b>${brl0(M.to+M.tb)}</b></div><div class="tile"><span>Sobra</span><b>${brl0(M.left)}</b></div><div class="tile"><span>Lançamentos</span><b>${M.tx.length}</b></div></div>
+ <div class="row w" style="gap:10px"><button class="go" data-a="newTx" data-t="out" style="margin:0">− Gasto</button><button class="go" data-a="newTx" data-t="in" style="margin:0;background:var(--lime);color:#111">+ Receita</button></div>
  <section class="card">
   <div class="hd"><h2>Lançamentos</h2><span class="mut">${list.length}</span></div>
   <div class="chips">${['Todos','Receitas','Gastos',...S.people].map(f=>`<button class="${f===filt?'on':''}" data-a="filt" data-f="${esc(f)}">${esc(f)}</button>`).join('')}</div>
   ${list.map(txRow).join('')||'<p class="empty">Nenhum lançamento aqui.</p>'}
  </section>
+ <div class="col">
  <section class="card">
   <div class="hd"><h2>Para onde foi</h2></div>
   ${breakdown(M.cats,M.bySub,'Sem gastos neste mês.')}
@@ -277,6 +298,7 @@ lancamentos(){
   ${breakdown(M.incCats,M.inSub,'Sem receitas neste mês.')}
  </section>
  <p class="note">Toque numa categoria para ver as subcategorias.</p>
+ </div>
  ${sampleNote()}`;
 },
 contas(){
@@ -290,7 +312,7 @@ contas(){
   <div class="hd"><h2>Contas do mês</h2><span class="mut">${M.paid}/${M.bills.length} pagas</span><button class="plus" data-a="newBill" aria-label="Nova conta">+</button></div>
   ${M.bills.map(billRow).join('')||'<p class="empty">Cadastre suas contas fixas: elas se repetem todo mês.</p>'}
  </section>
- <p class="note">Toque no círculo para marcar como paga. Toque no nome para editar.</p>`;
+ <p class="note w">Toque no círculo para marcar como paga. Toque no nome para editar.</p>`;
 },
 metas(){
  const tot=S.goals.reduce((s,g)=>s+g.target,0),sv=S.goals.reduce((s,g)=>s+g.saved,0);
