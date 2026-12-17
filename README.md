@@ -16,6 +16,7 @@ Organizador financeiro pessoal e para casais, com cadastro, banco de dados na nu
    - Guarde a senha do banco num lugar seguro.
 2. No menu da esquerda, abra **SQL Editor › New query**.
 3. Abra o arquivo [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), copie **tudo**, cole no editor e clique em **Run**. Deve aparecer "Success".
+   Depois faça o mesmo com [`supabase/migrations/0002_ensure_household.sql`](supabase/migrations/0002_ensure_household.sql). Rode os arquivos sempre em ordem, cada um numa query nova.
 4. Abra **Authentication › URL Configuration**:
    - **Site URL:** o endereço do seu site (ex.: `https://organizando-financas.vercel.app`). Volte aqui e ajuste quando tiver o domínio definitivo.
    - **Redirect URLs:** adicione `https://SEU-SITE/auth/callback` e `http://localhost:3000/auth/callback`.

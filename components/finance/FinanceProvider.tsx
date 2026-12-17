@@ -52,7 +52,11 @@ const n = <T extends Record<string, unknown>>(rows: T[] | null, keys: string[]) 
   });
 
 export function friendlyDbError(e: PostgrestError | { message: string }) {
-  const m = e.message.toLowerCase();
+  const m = (e.message ?? '').toLowerCase();
+  if (m.includes('ensure_household'))
+    return 'Falta uma atualização no banco: no Supabase, rode o arquivo supabase/migrations/0002_ensure_household.sql (SQL Editor › Run) e recarregue a página.';
+  if (m.includes('does not exist') || m.includes('schema cache') || m.includes('could not find the table'))
+    return 'O banco de dados ainda não foi configurado: no Supabase, rode o arquivo supabase/migrations/0001_init.sql (SQL Editor › Run) e recarregue a página.';
   if (m.includes('duplicate key')) return 'Já existe um item com esse nome.';
   if (m.includes('row-level security') || m.includes('permission')) return 'Você não tem permissão para isso.';
   if (m.includes('check constraint')) return 'Algum valor está fora do permitido. Confira os campos.';
@@ -96,9 +100,16 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
           return;
         }
         setMe({ id: u.user.id, email: u.user.email ?? '' });
-        const { data: prof, error: pe } = await sb.from('profiles').select('household_id').eq('id', u.user.id).single();
-        if (pe || !prof?.household_id) throw new Error('Não encontramos suas finanças. Saia e entre de novo.');
-        const h = prof.household_id as string;
+        const { data: prof, error: pe } = await sb.from('profiles').select('household_id').eq('id', u.user.id).maybeSingle();
+        if (pe) throw pe;
+        let h = prof?.household_id as string | undefined;
+        if (!h) {
+          // Conta criada antes de o banco estar pronto (ou perfil incompleto): cria/recupera as finanças.
+          const { data: made, error: re } = await sb.rpc('ensure_household');
+          if (re) throw re;
+          h = made as string;
+        }
+        if (!h) throw new Error('Não encontramos suas finanças. Saia e entre de novo.');
         hRef.current = h;
         const ms = monthStart(y, m), me_ = nextMonthStart(y, m);
         const [hh, pp, cc, ss, gg, gp, bb, su, tt, pay] = await Promise.all([
