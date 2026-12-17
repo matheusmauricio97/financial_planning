@@ -1,0 +1,209 @@
+'use client';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import type { PostgrestError } from '@supabase/supabase-js';
+import { supabaseBrowser } from '@/lib/supabase/client';
+import { GREY, monthStart, nextMonthStart } from '@/lib/format';
+import type { Bill, Category, Goal, Household, Payment, Person, Subcategory, Subscription, Tx } from '@/lib/types';
+
+type ToastT = { msg: string; undo?: () => void | Promise<void> };
+
+type Ctx = {
+  sb: ReturnType<typeof supabaseBrowser>;
+  ready: boolean;
+  fatal: string;
+  me: { id: string; email: string };
+  household: Household;
+  isOwner: boolean;
+  people: Person[];
+  cats: Category[];
+  subs: Subcategory[];
+  goals: Goal[];
+  goalSaved: Record<string, number>;
+  bills: Bill[];
+  payments: Payment[];
+  tx: Tx[];
+  sub: Subscription | null;
+  month: { y: number; m: number };
+  setMonth: (y: number, m: number) => void;
+  shiftMonth: (d: number) => void;
+  refresh: () => Promise<void>;
+  /** Executa uma operação no banco; mostra erro se falhar e recarrega os dados. */
+  run: (op: PromiseLike<{ error: PostgrestError | null }>, okMsg?: string, undo?: ToastT['undo']) => Promise<boolean>;
+  toast: (msg: string, undo?: ToastT['undo']) => void;
+  catOf: (id: string | null) => Category;
+  subOf: (id: string | null) => Subcategory | undefined;
+  personOf: (id: string | null) => Person | undefined;
+  goalCat: Category | undefined;
+};
+
+const C = createContext<Ctx | null>(null);
+export const useFin = () => {
+  const c = useContext(C);
+  if (!c) throw new Error('useFin fora do FinanceProvider');
+  return c;
+};
+
+const NOCAT: Category = { id: '', name: 'Sem categoria', color: GREY, is_goals: false, sort: 999 };
+const n = <T extends Record<string, unknown>>(rows: T[] | null, keys: string[]) =>
+  (rows ?? []).map((r) => {
+    const o: Record<string, unknown> = { ...r };
+    keys.forEach((k) => o[k] != null && (o[k] = Number(o[k])));
+    return o as T;
+  });
+
+export function friendlyDbError(e: PostgrestError | { message: string }) {
+  const m = e.message.toLowerCase();
+  if (m.includes('duplicate key')) return 'Já existe um item com esse nome.';
+  if (m.includes('row-level security') || m.includes('permission')) return 'Você não tem permissão para isso.';
+  if (m.includes('check constraint')) return 'Algum valor está fora do permitido. Confira os campos.';
+  if (m.includes('failed to fetch') || m.includes('network')) return 'Sem conexão. Verifique a internet e tente de novo.';
+  return e.message;
+}
+
+export function FinanceProvider({ children }: { children: React.ReactNode }) {
+  const sb = supabaseBrowser();
+  const now = new Date();
+  const [month, setM] = useState({ y: now.getFullYear(), m: now.getMonth() });
+  const [ready, setReady] = useState(false);
+  const [fatal, setFatal] = useState('');
+  const [me, setMe] = useState({ id: '', email: '' });
+  const [household, setHousehold] = useState<Household>({ id: '', name: '', owner_id: '' });
+  const [people, setPeople] = useState<Person[]>([]);
+  const [cats, setCats] = useState<Category[]>([]);
+  const [subs, setSubs] = useState<Subcategory[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [goalSaved, setGoalSaved] = useState<Record<string, number>>({});
+  const [bills, setBills] = useState<Bill[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [tx, setTx] = useState<Tx[]>([]);
+  const [sub, setSub] = useState<Subscription | null>(null);
+  const [toastS, setToastS] = useState<ToastT | null>(null);
+  const tRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const hRef = useRef('');
+
+  const toast = useCallback((msg: string, undo?: ToastT['undo']) => {
+    setToastS({ msg, undo });
+    clearTimeout(tRef.current);
+    tRef.current = setTimeout(() => setToastS(null), undo ? 6000 : 3500);
+  }, []);
+
+  const load = useCallback(
+    async (y: number, m: number) => {
+      try {
+        const { data: u } = await sb.auth.getUser();
+        if (!u.user) {
+          location.href = '/entrar';
+          return;
+        }
+        setMe({ id: u.user.id, email: u.user.email ?? '' });
+        const { data: prof, error: pe } = await sb.from('profiles').select('household_id').eq('id', u.user.id).single();
+        if (pe || !prof?.household_id) throw new Error('Não encontramos suas finanças. Saia e entre de novo.');
+        const h = prof.household_id as string;
+        hRef.current = h;
+        const ms = monthStart(y, m), me_ = nextMonthStart(y, m);
+        const [hh, pp, cc, ss, gg, gp, bb, su, tt, pay] = await Promise.all([
+          sb.from('households').select('id,name,owner_id').eq('id', h).single(),
+          sb.from('people').select('id,name,user_id,sort').eq('household_id', h).order('sort').order('created_at'),
+          sb.from('categories').select('id,name,color,is_goals,sort').eq('household_id', h).order('sort').order('name'),
+          sb.from('subcategories').select('id,category_id,name,sort').eq('household_id', h).order('sort').order('name'),
+          sb.from('goals').select('id,name,target,initial_saved,due_month,color').eq('household_id', h).order('created_at'),
+          sb.from('goal_progress').select('goal_id,saved').eq('household_id', h),
+          sb.from('bills').select('id,name,amount,due_day,person_id,category_id,subcategory_id,goal_id,active,created_at').eq('household_id', h).order('due_day'),
+          sb.from('subscriptions').select('status,plan,trial_ends_at,current_period_end,provider').eq('household_id', h).maybeSingle(),
+          sb.from('transactions')
+            .select('id,type,amount,date,description,person_id,category_id,subcategory_id,goal_id,group_id,installment_n,installment_of,repeat_kind')
+            .eq('household_id', h).gte('date', ms).lt('date', me_).order('date', { ascending: false }).order('created_at', { ascending: false }),
+          sb.from('bill_payments').select('bill_id,month,amount').eq('household_id', h).eq('month', ms),
+        ]);
+        const firstErr = [hh, pp, cc, ss, gg, gp, bb, su, tt, pay].find((r) => r.error)?.error;
+        if (firstErr) throw firstErr;
+        setHousehold(hh.data as Household);
+        setPeople((pp.data ?? []) as Person[]);
+        setCats((cc.data ?? []) as Category[]);
+        setSubs((ss.data ?? []) as Subcategory[]);
+        setGoals(n(gg.data as Goal[], ['target', 'initial_saved']));
+        setGoalSaved(Object.fromEntries((gp.data ?? []).map((r: { goal_id: string; saved: number }) => [r.goal_id, Number(r.saved)])));
+        setBills(n(bb.data as Bill[], ['amount']));
+        setSub((su.data as Subscription) ?? null);
+        setTx(n(tt.data as Tx[], ['amount']));
+        setPayments(n(pay.data as Payment[], ['amount']));
+        setFatal('');
+      } catch (e) {
+        setFatal(friendlyDbError(e as PostgrestError));
+      } finally {
+        setReady(true);
+      }
+    },
+    [sb],
+  );
+
+  useEffect(() => {
+    load(month.y, month.m);
+  }, [load, month.y, month.m]);
+
+  const refresh = useCallback(() => load(month.y, month.m), [load, month.y, month.m]);
+
+  const run = useCallback<Ctx['run']>(
+    async (op, okMsg, undo) => {
+      const { error } = await op;
+      if (error) {
+        toast(friendlyDbError(error));
+        await refresh();
+        return false;
+      }
+      await refresh();
+      if (okMsg) toast(okMsg, undo);
+      return true;
+    },
+    [refresh, toast],
+  );
+
+  const setMonth = useCallback((y: number, m: number) => setM({ y, m }), []);
+  const shiftMonth = useCallback((d: number) => setM((s) => {
+    const t = new Date(s.y, s.m + d, 1);
+    return { y: t.getFullYear(), m: t.getMonth() };
+  }), []);
+
+  const value = useMemo<Ctx>(() => {
+    const cmap = new Map(cats.map((c) => [c.id, c]));
+    const smap = new Map(subs.map((s) => [s.id, s]));
+    const pmap = new Map(people.map((p) => [p.id, p]));
+    return {
+      sb, ready, fatal, me, household, isOwner: household.owner_id === me.id,
+      people, cats, subs, goals, goalSaved, bills, payments, tx, sub, month,
+      setMonth, shiftMonth, refresh, run, toast,
+      catOf: (id) => (id && cmap.get(id)) || NOCAT,
+      subOf: (id) => (id ? smap.get(id) : undefined),
+      personOf: (id) => (id ? pmap.get(id) : undefined),
+      goalCat: cats.find((c) => c.is_goals),
+    };
+  }, [sb, ready, fatal, me, household, people, cats, subs, goals, goalSaved, bills, payments, tx, sub, month, setMonth, shiftMonth, refresh, run, toast]);
+
+  return (
+    <C.Provider value={value}>
+      {children}
+      {toastS && (
+        <div className="toast" role="status">
+          <span>{toastS.msg}</span>
+          {toastS.undo && (
+            <button
+              onClick={async () => {
+                const u = toastS.undo!;
+                setToastS(null);
+                await u();
+                await refresh();
+              }}
+            >
+              Desfazer
+            </button>
+          )}
+        </div>
+      )}
+    </C.Provider>
+  );
+}
+
+/** Id da casa atual (para inserts). */
+export function useHouseholdId() {
+  return useFin().household.id;
+}
