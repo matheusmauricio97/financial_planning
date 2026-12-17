@@ -7,7 +7,7 @@ import { Loading } from '@/components/finance/ui';
 import type { Invite } from '@/lib/types';
 
 export default function Mais() {
-  const { ready, sb, household, isOwner, people, cats, subs, me, run, toast } = useFin();
+  const { ready, sb, household, isOwner, isAdmin, people, cats, subs, me, run, toast } = useFin();
   const [sheet, setSheet] = useState<React.ReactNode>(null);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [email, setEmail] = useState('');
@@ -124,6 +124,7 @@ export default function Mais() {
               onBlur={() => hName.trim() && hName !== household.name && run(sb.from('households').update({ name: hName.trim() }).eq('id', household.id), 'Nome salvo')} /></label>
         )}
         <Link className="ghost" href="/app/assinatura">Assinatura</Link>
+        {isAdmin && <Link className="ghost" href="/app/admin"><b>Administração do site</b></Link>}
         <button className="ghost" onClick={exportAll}>Exportar meus dados (JSON)</button>
         <form action="/auth/sair" method="post"><button className="ghost">Sair</button></form>
         <details style={{ marginTop: 14 }}>

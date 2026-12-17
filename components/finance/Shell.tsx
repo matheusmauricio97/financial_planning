@@ -14,11 +14,11 @@ const NAV = [
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const { people, me, sub, ready, fatal } = useFin();
+  const { people, me, sub, ready, fatal, isFree } = useFin();
   const active = NAV.find((n) => (n.href === '/app' ? path === '/app' : path.startsWith(n.href)));
-  const title = path.startsWith('/app/assinatura') ? 'Assinatura' : active?.title ?? 'Início';
+  const title = path.startsWith('/app/assinatura') ? 'Assinatura' : path.startsWith('/app/admin') ? 'Administração' : active?.title ?? 'Início';
   const meName = people.find((p) => p.user_id === me.id)?.name ?? me.email;
-  const trialDays = sub?.status === 'trialing' ? Math.ceil((new Date(sub.trial_ends_at).getTime() - Date.now()) / 864e5) : null;
+  const trialDays = !isFree && sub?.status === 'trialing' ? Math.ceil((new Date(sub.trial_ends_at).getTime() - Date.now()) / 864e5) : null;
 
   return (
     <>

@@ -8,10 +8,18 @@ const LABEL: Record<string, string> = {
 };
 
 export default function Assinatura() {
-  const { ready, sub } = useFin();
+  const { ready, sub, isFree } = useFin();
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   if (!ready) return <Loading />;
+  if (isFree)
+    return (
+      <section className="card w" style={{ background: 'linear-gradient(160deg,light-dark(#eefbd2,#1f2612),var(--card) 60%)' }}>
+        <div className="mut">Situação</div>
+        <div className="big" style={{ fontSize: 36 }}>Grátis para sempre</div>
+        <p className="mut">Esta conta tem acesso liberado sem cobrança. Aproveite! 💚</p>
+      </section>
+    );
   const price = process.env.NEXT_PUBLIC_PLAN_PRICE ?? '19,90';
   const days = sub?.status === 'trialing' ? Math.ceil((new Date(sub.trial_ends_at).getTime() - Date.now()) / 864e5) : null;
 

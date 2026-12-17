@@ -11,6 +11,9 @@ export async function POST() {
   const { data: prof } = await sb.from('profiles').select('household_id').eq('id', data.user.id).single();
   if (!prof?.household_id) return NextResponse.json({ error: 'Casa não encontrada.' }, { status: 400 });
 
+  const { data: free } = await sb.rpc('household_is_free', { h: prof.household_id });
+  if (free === true) return NextResponse.json({ error: 'Sua conta já é grátis para sempre.' }, { status: 400 });
+
   const provider = getBillingProvider();
   if (!provider) return NextResponse.json({ error: 'Pagamento ainda não disponível. Em breve!' }, { status: 501 });
   try {

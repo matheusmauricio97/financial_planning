@@ -23,6 +23,10 @@ type Ctx = {
   payments: Payment[];
   tx: Tx[];
   sub: Subscription | null;
+  /** Conta grátis para sempre (lista de e-mails do administrador) */
+  isFree: boolean;
+  /** Administrador do site */
+  isAdmin: boolean;
   month: { y: number; m: number };
   setMonth: (y: number, m: number) => void;
   shiftMonth: (d: number) => void;
@@ -81,6 +85,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [tx, setTx] = useState<Tx[]>([]);
   const [sub, setSub] = useState<Subscription | null>(null);
+  const [isFree, setIsFree] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [toastS, setToastS] = useState<ToastT | null>(null);
   const tRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hRef = useRef('');
@@ -138,6 +144,10 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         setSub((su.data as Subscription) ?? null);
         setTx(n(tt.data as Tx[], ['amount']));
         setPayments(n(pay.data as Payment[], ['amount']));
+        // Grátis/admin (se a migração 0003 ainda não rodou, só fica falso)
+        const [fr, ad] = await Promise.all([sb.rpc('household_is_free', { h }), sb.rpc('is_app_admin')]);
+        setIsFree(fr.data === true);
+        setIsAdmin(ad.data === true);
         setFatal('');
       } catch (e) {
         setFatal(friendlyDbError(e as PostgrestError));
@@ -181,14 +191,14 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     const pmap = new Map(people.map((p) => [p.id, p]));
     return {
       sb, ready, fatal, me, household, isOwner: household.owner_id === me.id,
-      people, cats, subs, goals, goalSaved, bills, payments, tx, sub, month,
+      people, cats, subs, goals, goalSaved, bills, payments, tx, sub, isFree, isAdmin, month,
       setMonth, shiftMonth, refresh, run, toast,
       catOf: (id) => (id && cmap.get(id)) || NOCAT,
       subOf: (id) => (id ? smap.get(id) : undefined),
       personOf: (id) => (id ? pmap.get(id) : undefined),
       goalCat: cats.find((c) => c.is_goals),
     };
-  }, [sb, ready, fatal, me, household, people, cats, subs, goals, goalSaved, bills, payments, tx, sub, month, setMonth, shiftMonth, refresh, run, toast]);
+  }, [sb, ready, fatal, me, household, people, cats, subs, goals, goalSaved, bills, payments, tx, sub, isFree, isAdmin, month, setMonth, shiftMonth, refresh, run, toast]);
 
   return (
     <C.Provider value={value}>

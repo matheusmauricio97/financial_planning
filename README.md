@@ -17,6 +17,7 @@ Organizador financeiro pessoal e para casais, com cadastro, banco de dados na nu
 2. No menu da esquerda, abra **SQL Editor › New query**.
 3. Abra o arquivo [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), copie **tudo**, cole no editor e clique em **Run**. Deve aparecer "Success".
    Depois faça o mesmo com [`supabase/migrations/0002_ensure_household.sql`](supabase/migrations/0002_ensure_household.sql). Rode os arquivos sempre em ordem, cada um numa query nova.
+   Por último, crie **sua conta no site** e rode [`0003_free_access.sql`](supabase/migrations/0003_free_access.sql). **Antes de rodar, troque `SEU-EMAIL@exemplo.com` pelo seu e-mail.** Isso faz de você administrador, com acesso grátis para sempre. Para liberar outras pessoas, use **Mais › Administração do site** no app.
 4. Abra **Authentication › URL Configuration**:
    - **Site URL:** o endereço do seu site (ex.: `https://organizando-financas.vercel.app`). Volte aqui e ajuste quando tiver o domínio definitivo.
    - **Redirect URLs:** adicione `https://SEU-SITE/auth/callback` e `http://localhost:3000/auth/callback`.
