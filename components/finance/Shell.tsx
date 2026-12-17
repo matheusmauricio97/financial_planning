@@ -14,7 +14,7 @@ const NAV = [
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const { people, me, sub, ready, fatal, isFree } = useFin();
+  const { people, me, sub, ready, fatal, isFree, isAdmin } = useFin();
   const active = NAV.find((n) => (n.href === '/app' ? path === '/app' : path.startsWith(n.href)));
   const title = path.startsWith('/app/assinatura') ? 'Assinatura' : path.startsWith('/app/admin') ? 'Administração' : active?.title ?? 'Início';
   const meName = people.find((p) => p.user_id === me.id)?.name ?? me.email;
@@ -43,6 +43,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <svg viewBox="0 0 24 24"><path d={n.d} /></svg>{n.label}
           </Link>
         ))}
+        {isAdmin && (
+          <Link href="/app/admin" className={`adminlink ${path.startsWith('/app/admin') ? 'on' : ''}`}>
+            <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>Admin
+          </Link>
+        )}
       </nav>
     </>
   );

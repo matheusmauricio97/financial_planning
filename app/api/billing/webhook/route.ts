@@ -21,6 +21,20 @@ export async function POST(req: Request) {
       })
       .eq('household_id', ev.householdId);
     if (error) throw error;
+    if (ev.payment) {
+      const { error: pe } = await supabaseAdmin().from('payments').upsert(
+        {
+          household_id: ev.householdId,
+          provider: provider.name,
+          provider_payment_id: ev.payment.id,
+          amount: ev.payment.amount,
+          status: ev.payment.status,
+          paid_at: ev.payment.paidAt ?? null,
+        },
+        { onConflict: 'provider_payment_id' },
+      );
+      if (pe) throw pe;
+    }
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error('[billing/webhook]', e);

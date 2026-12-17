@@ -29,6 +29,7 @@ h1,h2,h3{margin:0;line-height:1.08;font-weight:700}
 .nav a.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .nav a svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .nav .brand{display:none}
+.nav .adminlink{display:none}
 .col{display:grid;gap:14px;align-content:start}
 @media (min-width:640px) and (max-width:959px){.appmain{max-width:720px}}
 @media (min-width:960px){
@@ -38,10 +39,12 @@ h1,h2,h3{margin:0;line-height:1.08;font-weight:700}
  .nav a:hover{background:var(--bg);color:var(--ink)}
  .nav a.on{background:var(--btn);color:var(--btnInk);box-shadow:none}
  .nav .brand,.nav .brand:hover{background:none;color:var(--ink)}
+ .nav .adminlink{display:flex;margin-top:auto}
  .top{padding:18px 40px 18px 288px}.top .logo{display:none}.top h1{font-size:32px}
  .appmain{max-width:1240px;margin:0;padding:28px 40px 48px 288px;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
  .appmain>.w{grid-column:1/-1}
  .tiles{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ .tiles.t2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  .card{padding:26px 28px}
  button.li:hover,.li button.t:hover{opacity:.75}
  .sheet{width:min(540px,92vw)!important;border-radius:28px!important;margin:6vh auto!important;padding-top:22px!important}

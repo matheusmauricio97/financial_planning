@@ -18,6 +18,8 @@ export type BillingEvent = {
   currentPeriodEnd?: string;
   customerId?: string;
   subscriptionId?: string;
+  /** Se o evento for de cobrança, registra no histórico (aparece no painel de administração). */
+  payment?: { id: string; amount: number; status: 'paid' | 'pending' | 'failed' | 'refunded'; paidAt?: string };
 };
 
 export interface BillingProvider {
