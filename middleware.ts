@@ -23,10 +23,9 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // Valida a sessão no servidor do Supabase (não confie só no cookie).
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Valida a assinatura do token de login (rápido; renova a sessão quando precisa).
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const user = claimsData?.claims?.sub ? { id: claimsData.claims.sub as string } : null;
   const path = request.nextUrl.pathname;
 
   if (!user && path.startsWith('/app')) {

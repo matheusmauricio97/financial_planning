@@ -34,6 +34,7 @@ type Ctx = {
   /** Executa uma operação no banco; mostra erro se falhar e recarrega os dados. */
   run: (op: PromiseLike<{ error: PostgrestError | null }>, okMsg?: string, undo?: ToastT['undo']) => Promise<boolean>;
   toast: (msg: string, undo?: ToastT['undo']) => void;
+  setPayments: React.Dispatch<React.SetStateAction<Payment[]>>;
   catOf: (id: string | null) => Category;
   subOf: (id: string | null) => Subcategory | undefined;
   personOf: (id: string | null) => Person | undefined;
@@ -100,6 +101,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const load = useCallback(
     async (y: number, m: number) => {
       try {
+        let h = hRef.current || undefined;
+        if (!h) {
         const { data: u } = await sb.auth.getUser();
         if (!u.user) {
           location.href = '/entrar';
@@ -108,7 +111,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         setMe({ id: u.user.id, email: u.user.email ?? '' });
         const { data: prof, error: pe } = await sb.from('profiles').select('household_id').eq('id', u.user.id).maybeSingle();
         if (pe) throw pe;
-        let h = prof?.household_id as string | undefined;
+        h = prof?.household_id as string | undefined;
         if (!h) {
           // Conta criada antes de o banco estar pronto (ou perfil incompleto): cria/recupera as finanças.
           const { data: made, error: re } = await sb.rpc('ensure_household');
@@ -116,6 +119,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
           h = made as string;
         }
         if (!h) throw new Error('Não encontramos suas finanças. Saia e entre de novo.');
+        }
         hRef.current = h;
         const ms = monthStart(y, m), me_ = nextMonthStart(y, m);
         const [hh, pp, cc, ss, gg, gp, bb, su, tt, pay] = await Promise.all([
@@ -169,11 +173,11 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       const { error } = await op;
       if (error) {
         toast(friendlyDbError(error));
-        await refresh();
+        void refresh();
         return false;
       }
-      await refresh();
       if (okMsg) toast(okMsg, undo);
+      void refresh();
       return true;
     },
     [refresh, toast],
@@ -192,7 +196,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     return {
       sb, ready, fatal, me, household, isOwner: household.owner_id === me.id,
       people, cats, subs, goals, goalSaved, bills, payments, tx, sub, isFree, isAdmin, month,
-      setMonth, shiftMonth, refresh, run, toast,
+      setMonth, shiftMonth, refresh, run, toast, setPayments,
       catOf: (id) => (id && cmap.get(id)) || NOCAT,
       subOf: (id) => (id ? smap.get(id) : undefined),
       personOf: (id) => (id ? pmap.get(id) : undefined),

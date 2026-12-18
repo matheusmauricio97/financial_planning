@@ -4,6 +4,8 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Outfit Variable',system-ui,sans-serif;font-size:16px;line-height:1.45;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
+a,button,input,select,label{touch-action:manipulation}
+button:not(:disabled):active,a.go:active,a.ghost:active,.nav a:active,.li:active{transform:scale(.97);transition:transform .08s}
 button:disabled{opacity:.5;cursor:not-allowed}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--lime);outline-offset:2px}

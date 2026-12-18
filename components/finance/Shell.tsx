@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { Logo } from '@/components/Logo';
 import { useFin } from './FinanceProvider';
 
@@ -43,7 +44,11 @@ const isOn = (n: NavItem, path: string) => (n.exact ? path === n.href : path ===
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const path = usePathname();
+  const realPath = usePathname();
+  const [pending, setPending] = useState<string | null>(null);
+  useEffect(() => setPending(null), [realPath]);
+  const path = pending ?? realPath;
+  const go = (href: string) => () => { if (href !== realPath) setPending(href); };
   const { people, me, sub, ready, fatal, isFree, isAdmin } = useFin();
   const inFin = path.startsWith('/app/financas');
   const finTab = FIN.find((n) => isOn(n, path));
@@ -56,7 +61,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <>
       <header className="top">
         {inFin ? (
-          <Link href="/app" className="topback" aria-label="Voltar para o início"><Icon d={ICON.back} /></Link>
+          <Link href="/app" onClick={go('/app')} className="topback" aria-label="Voltar para o início"><Icon d={ICON.back} /></Link>
         ) : (
           <Logo />
         )}
@@ -81,15 +86,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <nav className="nav navmob" aria-label={inFin ? 'Navegação de Finanças' : 'Navegação principal'}>
         {inFin ? (
           <div className="navset fin" key="fin">
-            <Link href="/app" className="navback" aria-label="Voltar para o menu principal"><Icon d={ICON.back} />Voltar</Link>
+            <Link href="/app" onClick={go('/app')} className="navback" aria-label="Voltar para o menu principal"><Icon d={ICON.back} />Voltar</Link>
             {FIN.map((n) => (
-              <Link key={n.href} href={n.href} className={isOn(n, path) ? 'on' : ''} aria-current={isOn(n, path) ? 'page' : undefined}><Icon d={n.d} />{n.label}</Link>
+              <Link key={n.href} href={n.href} onClick={go(n.href)} className={isOn(n, path) ? 'on' : ''} aria-current={isOn(n, path) ? 'page' : undefined}><Icon d={n.d} />{n.label}</Link>
             ))}
           </div>
         ) : (
           <div className="navset" key="main">
             {MAIN.map((n) => (
-              <Link key={n.href} href={n.href} className={mainTab?.href === n.href ? 'on' : ''} aria-current={mainTab?.href === n.href ? 'page' : undefined}><Icon d={n.d} />{n.label}</Link>
+              <Link key={n.href} href={n.href} onClick={go(n.href)} className={mainTab?.href === n.href ? 'on' : ''} aria-current={mainTab?.href === n.href ? 'page' : undefined}><Icon d={n.d} />{n.label}</Link>
             ))}
           </div>
         )}
@@ -100,14 +105,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <Link href="/app" className="brand"><Logo /><b>Organizando<br />suas finanças</b></Link>
         {MAIN.map((n) => (
           <div key={n.href} className="navgroup">
-            <Link href={n.href} className={mainTab?.href === n.href && !(n.href === '/app/financas' && inFin && finTab?.href !== '/app/financas') ? 'on' : mainTab?.href === n.href ? 'parent' : ''}>
+            <Link href={n.href} onClick={go(n.href)} className={mainTab?.href === n.href && !(n.href === '/app/financas' && inFin && finTab?.href !== '/app/financas') ? 'on' : mainTab?.href === n.href ? 'parent' : ''}>
               <Icon d={n.d} />{n.label}
               {n.href === '/app/financas' && <span className="caret">{inFin ? '⌄' : '›'}</span>}
             </Link>
             {n.href === '/app/financas' && inFin && (
               <div className="subnav">
                 {FIN.slice(1).map((f) => (
-                  <Link key={f.href} href={f.href} className={isOn(f, path) ? 'on' : ''}><Icon d={f.d} />{f.label}</Link>
+                  <Link key={f.href} href={f.href} onClick={go(f.href)} className={isOn(f, path) ? 'on' : ''}><Icon d={f.d} />{f.label}</Link>
                 ))}
               </div>
             )}
