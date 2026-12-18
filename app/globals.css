@@ -126,9 +126,13 @@ h1,h2,h3{margin:0;line-height:1.08;font-weight:700}
 .calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .calgrid .wk{text-align:center;font-size:13px;color:var(--mut);padding-bottom:4px}
 .day{display:grid;justify-items:center;align-content:start;gap:4px;padding:8px 0 6px;border-radius:14px;background:var(--chip);min-height:58px;font-weight:600}
-.day.today span:first-child{background:var(--lime);color:#111;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;margin-top:-4px}
+.day.today .dn{background:var(--lime);color:#111;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;margin-top:-4px}
 .day.sel{background:var(--btn);color:var(--btnInk)}
 .day .dots{display:flex;gap:3px;min-height:6px}.day .dots i{width:6px;height:6px;border-radius:50%;display:block}
+.tag.edit{padding:10px 16px;font-size:14px;color:var(--ink);background:var(--card)}
+.editrow .arrows{display:flex;gap:6px;flex:none}
+.editrow .arrows button{width:40px;height:40px;border-radius:12px;background:var(--card);font-size:18px}
+.editrow.off .t>div:first-child{color:var(--mut)}
 .loading{display:grid;place-items:center;min-height:40vh;color:var(--mut)}
 
 /* ---------- forms / sheet ---------- */

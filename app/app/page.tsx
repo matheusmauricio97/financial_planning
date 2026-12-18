@@ -1,68 +1,71 @@
 'use client';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useFin } from '@/components/finance/FinanceProvider';
-import { BillForm, TxForm } from '@/components/finance/forms';
-import { BillRow, Loading, TxRow } from '@/components/finance/ui';
-import { useBillToggle } from '@/components/finance/useBillToggle';
-import { useDayAgenda } from '@/components/finance/useDayAgenda';
-import { brl, brl0, MESES } from '@/lib/format';
-
-const WEEK = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+import { Loading, Sheet } from '@/components/finance/ui';
+import { useHomeLayout } from '@/components/home/useHomeLayout';
+import { DEFAULT_LAYOUT, WIDGETS, type LayoutItem } from '@/components/home/widgets';
 
 export default function Hoje() {
-  const { ready, month, setMonth, people, me } = useFin();
-  const { days, todayKey, S } = useDayAgenda();
-  const toggle = useBillToggle();
+  const { ready, month, setMonth } = useFin();
+  const { layout, save, cloud } = useHomeLayout();
   const [sheet, setSheet] = useState<React.ReactNode>(null);
+  const [editing, setEditing] = useState(false);
   const now = new Date();
   // "Hoje" sempre olha para o mês atual
   useEffect(() => { setMonth(now.getFullYear(), now.getMonth()); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!ready || month.m !== now.getMonth() || month.y !== now.getFullYear()) return <Loading />;
 
-  const h = now.getHours();
-  const hi = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
-  const myName = people.find((p) => p.user_id === me.id)?.name;
-  const today = days.get(todayKey);
-  const overdue = S.billViews.filter((b) => !b.isPaid && Math.min(b.due_day, new Date(month.y, month.m + 1, 0).getDate()) < now.getDate());
-  const next = S.billViews.filter((b) => !b.isPaid && b.due_day > now.getDate()).slice(0, 3);
   const close = () => setSheet(null);
+  const visible = layout.filter((l) => l.on);
 
   return (
     <>
-      <section className="card w hero">
-        <div className="mut">{hi}{myName ? `, ${myName}` : ''}</div>
-        <h2 className="heroday">{WEEK[now.getDay()]}</h2>
-        <div className="mut">{now.getDate()} de {MESES[now.getMonth()]}</div>
-      </section>
-
-      <section className="card">
-        <div className="hd"><h2>Finanças</h2><Link href="/app/financas" className="tag" style={{ padding: '8px 12px' }}>Abrir →</Link></div>
-        <div className="mut">Sobra em {MESES[month.m]}</div>
-        <div className="big" style={S.left < 0 ? { color: 'var(--red)' } : undefined}>{brl(S.left)}</div>
-        <div className="mut" style={{ marginTop: 6 }}>Entrou {brl0(S.ti)} · saiu {brl0(S.to + S.tb)}</div>
-        <div className="row" style={{ gap: 10, marginTop: 16 }}>
-          <button className="go" style={{ margin: 0 }} onClick={() => setSheet(<TxForm preset={{ type: 'out' }} onClose={close} />)}>− Gasto</button>
-          <button className="go lime" style={{ margin: 0 }} onClick={() => setSheet(<TxForm preset={{ type: 'in' }} onClose={close} />)}>+ Receita</button>
-        </div>
-      </section>
-
-      <section className="card">
-        <div className="hd"><h2>Agenda de hoje</h2><Link href="/app/calendario" className="tag" style={{ padding: '8px 12px' }}>Calendário →</Link></div>
-        {overdue.length > 0 && <div className="err">{overdue.length} {overdue.length === 1 ? 'conta atrasada' : 'contas atrasadas'}: {overdue.map((b) => b.name).join(', ')}</div>}
-        {today?.bills.length ? today.bills.map((b) => <BillRow key={b.id} b={b} onToggle={() => toggle(b)} onEdit={() => setSheet(<BillForm bill={b} onClose={close} />)} />) : null}
-        {today?.tx.length ? today.tx.map((t) => <TxRow key={t.id} t={t} onClick={() => setSheet(<TxForm tx={t} onClose={close} />)} />) : null}
-        {!today?.bills.length && !today?.tx.length && <p className="empty">Nada para hoje.{next.length ? ` Próxima conta: ${next[0].name}, dia ${next[0].due_day}.` : ''}</p>}
-        <p className="note" style={{ textAlign: 'left', marginTop: 8 }}>Em breve: suas tarefas e compromissos também aparecem aqui.</p>
-      </section>
-
-      <section className="card soon">
-        <div className="hd"><h2>Tarefas</h2><span className="tag">Em breve</span></div>
-        <p className="mut" style={{ margin: 0 }}>Listas do dia, rotina e lembretes, ligados ao calendário e às suas contas.</p>
-        <Link href="/app/tarefas" className="ghost">Ver o que vem por aí</Link>
-      </section>
+      {visible.map((l) => {
+        const w = WIDGETS.find((x) => x.id === l.id)!;
+        return <w.C key={l.id} open={setSheet} close={close} />;
+      })}
+      {!visible.length && <section className="card w"><p className="empty">Sua tela está vazia. Toque em “Editar tela” para escolher o que ver.</p></section>}
+      <div className="w" style={{ display: 'grid', justifyItems: 'center', gap: 6, marginTop: 4 }}>
+        <button className="tag edit" onClick={() => setEditing(true)}>✎ Editar tela</button>
+      </div>
+      {editing && <EditHome layout={layout} onChange={save} onClose={() => setEditing(false)} cloud={cloud} />}
       {sheet}
     </>
   );
 }
 
+function EditHome({ layout, onChange, onClose, cloud }: { layout: LayoutItem[]; onChange: (l: LayoutItem[]) => void; onClose: () => void; cloud: boolean }) {
+  const move = (i: number, d: number) => {
+    const j = i + d;
+    if (j < 0 || j >= layout.length) return;
+    const l = [...layout];
+    [l[i], l[j]] = [l[j], l[i]];
+    onChange(l);
+  };
+  const toggle = (i: number) => onChange(layout.map((x, k) => (k === i ? { ...x, on: !x.on } : x)));
+  return (
+    <Sheet onClose={onClose}>
+      <h2 style={{ marginBottom: 4 }}>Personalizar Hoje</h2>
+      <p className="mut" style={{ marginTop: 0 }}>Escolha o que aparece e use as setas para mudar a ordem.</p>
+      {!cloud && <div className="err">Por enquanto sua escolha fica salva só neste aparelho. Para valer em todos, rode o arquivo 0005_home_layout.sql no Supabase.</div>}
+      {layout.map((l, i) => {
+        const w = WIDGETS.find((x) => x.id === l.id)!;
+        return (
+          <div className={`li editrow ${l.on ? '' : 'off'}`} key={l.id}>
+            <button className={`chk ${l.on ? 'on' : ''}`} onClick={() => toggle(i)} aria-label={`${l.on ? 'Esconder' : 'Mostrar'} ${w.name}`}>{l.on ? '✓' : ''}</button>
+            <button className="t" onClick={() => toggle(i)}>
+              <div>{w.name}</div>
+              <div><span className="tag" style={{ marginRight: 6 }}>{w.area}</span><span>{w.desc}</span></div>
+            </button>
+            <div className="arrows">
+              <button onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Subir ${w.name}`}>↑</button>
+              <button onClick={() => move(i, 1)} disabled={i === layout.length - 1} aria-label={`Descer ${w.name}`}>↓</button>
+            </div>
+          </div>
+        );
+      })}
+      <button className="go" style={{ marginTop: 14 }} onClick={onClose}>Pronto</button>
+      <button className="ghost" onClick={() => onChange(DEFAULT_LAYOUT)}>Voltar ao padrão</button>
+    </Sheet>
+  );
+}

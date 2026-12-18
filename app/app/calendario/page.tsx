@@ -39,7 +39,7 @@ export default function Calendario() {
             const pend = !!di?.bills.some((b) => !b.isPaid), paid = !!di?.bills.length && !pend;
             return (
               <button key={k} className={`day ${k === selKey ? 'sel' : ''} ${k === todayKey ? 'today' : ''}`} onClick={() => setSel(k)} aria-label={`Dia ${d}`}>
-                <span>{d}</span>
+                <span className="dn">{d}</span>
                 <span className="dots">
                   {pend && <i style={{ background: di!.overdue ? 'var(--red)' : '#4f8bdc' }} />}
                   {paid && <i style={{ background: '#8aab7b' }} />}

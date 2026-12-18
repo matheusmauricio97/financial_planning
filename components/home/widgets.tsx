@@ -1,0 +1,205 @@
+'use client';
+import Link from 'next/link';
+import { useFin } from '@/components/finance/FinanceProvider';
+import { BillForm, TxForm } from '@/components/finance/forms';
+import { BillRow, Ring, TxRow } from '@/components/finance/ui';
+import { useBillToggle } from '@/components/finance/useBillToggle';
+import { useDayAgenda } from '@/components/finance/useDayAgenda';
+import { brl, brl0, MESES, pad } from '@/lib/format';
+
+type Open = (n: React.ReactNode) => void;
+type W = { open: Open; close: () => void };
+
+const WEEK = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+const LinkTag = ({ href, children }: { href: string; children: React.ReactNode }) => (
+  <Link href={href} className="tag" style={{ padding: '8px 12px' }}>{children}</Link>
+);
+
+function Dia() {
+  const { people, me } = useFin();
+  const now = new Date(), h = now.getHours();
+  const myName = people.find((p) => p.user_id === me.id)?.name;
+  return (
+    <section className="card w hero">
+      <div className="mut">{h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}{myName ? `, ${myName}` : ''}</div>
+      <h2 className="heroday">{WEEK[now.getDay()]}</h2>
+      <div className="mut">{now.getDate()} de {MESES[now.getMonth()]}</div>
+    </section>
+  );
+}
+
+function Sobra({ open, close }: W) {
+  const { month } = useFin();
+  const { S } = useDayAgenda();
+  return (
+    <section className="card">
+      <div className="hd"><h2>Finanças</h2><LinkTag href="/app/financas">Abrir →</LinkTag></div>
+      <div className="mut">Sobra em {MESES[month.m]}</div>
+      <div className="big" style={S.left < 0 ? { color: 'var(--red)' } : undefined}>{brl(S.left)}</div>
+      <div className="mut" style={{ marginTop: 6 }}>Entrou {brl0(S.ti)} · saiu {brl0(S.to + S.tb)}</div>
+      <div className="row" style={{ gap: 10, marginTop: 16 }}>
+        <button className="go" style={{ margin: 0 }} onClick={() => open(<TxForm preset={{ type: 'out' }} onClose={close} />)}>− Gasto</button>
+        <button className="go lime" style={{ margin: 0 }} onClick={() => open(<TxForm preset={{ type: 'in' }} onClose={close} />)}>+ Receita</button>
+      </div>
+    </section>
+  );
+}
+
+function Agenda({ open, close }: W) {
+  const { month } = useFin();
+  const { days, todayKey, S } = useDayAgenda();
+  const toggle = useBillToggle();
+  const now = new Date();
+  const today = days.get(todayKey);
+  const last = new Date(month.y, month.m + 1, 0).getDate();
+  const overdue = S.billViews.filter((b) => !b.isPaid && Math.min(b.due_day, last) < now.getDate());
+  const next = S.billViews.find((b) => !b.isPaid && b.due_day > now.getDate());
+  return (
+    <section className="card">
+      <div className="hd"><h2>Agenda de hoje</h2><LinkTag href="/app/calendario">Calendário →</LinkTag></div>
+      {overdue.length > 0 && <div className="err">{overdue.length} {overdue.length === 1 ? 'conta atrasada' : 'contas atrasadas'}: {overdue.map((b) => b.name).join(', ')}</div>}
+      {today?.bills.map((b) => <BillRow key={b.id} b={b} onToggle={() => toggle(b)} onEdit={() => open(<BillForm bill={b} onClose={close} />)} />)}
+      {today?.tx.map((t) => <TxRow key={t.id} t={t} onClick={() => open(<TxForm tx={t} onClose={close} />)} />)}
+      {!today?.bills.length && !today?.tx.length && <p className="empty">Nada para hoje.{next ? ` Próxima conta: ${next.name}, dia ${next.due_day}.` : ''}</p>}
+    </section>
+  );
+}
+
+function Semana() {
+  const { days, todayKey } = useDayAgenda();
+  const now = new Date();
+  const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const list = Array.from({ length: 7 }, (_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
+  const wk = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+  return (
+    <section className="card">
+      <div className="hd"><h2>Esta semana</h2><LinkTag href="/app/calendario">Calendário →</LinkTag></div>
+      <div className="calgrid">
+        {list.map((d, i) => {
+          const k = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, di = days.get(k);
+          const pend = !!di?.bills.some((b) => !b.isPaid), paid = !!di?.bills.length && !pend;
+          return (
+            <Link key={k} href="/app/calendario" className={`day ${k === todayKey ? 'today' : ''}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+              <span className="wk" style={{ padding: 0 }}>{wk[i]}</span>
+              <span className="dn">{d.getDate()}</span>
+              <span className="dots">
+                {pend && <i style={{ background: di!.overdue ? 'var(--red)' : '#4f8bdc' }} />}
+                {paid && <i style={{ background: '#8aab7b' }} />}
+                {di?.tx.some((t) => t.type === 'in') && <i style={{ background: 'var(--green)' }} />}
+                {di?.tx.some((t) => t.type === 'out') && <i style={{ background: '#e0b13c' }} />}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function Contas({ open, close }: W) {
+  const { S } = useDayAgenda();
+  const toggle = useBillToggle();
+  const pend = S.billViews.filter((b) => !b.isPaid).slice(0, 4);
+  return (
+    <section className="card">
+      <div className="hd"><h2>Próximas contas</h2><span className="mut">{S.paidCount}/{S.billViews.length} pagas</span></div>
+      {pend.length ? pend.map((b) => <BillRow key={b.id} b={b} onToggle={() => toggle(b)} onEdit={() => open(<BillForm bill={b} onClose={close} />)} />)
+        : <p className="empty">{S.billViews.length ? 'Tudo pago neste mês. 🎉' : 'Nenhuma conta fixa cadastrada.'}</p>}
+      <Link href="/app/financas/contas" className="li">Ver todas →</Link>
+    </section>
+  );
+}
+
+function Categorias() {
+  const { catOf } = useFin();
+  const { S } = useDayAgenda();
+  const m = new Map<string, { i: number; o: number }>();
+  S.outCats.forEach((r) => m.set(r.id, { i: 0, o: r.total }));
+  S.inCats.forEach((r) => m.set(r.id, { o: m.get(r.id)?.o ?? 0, i: r.total }));
+  const rows = [...m.entries()].sort((a, b) => b[1].i + b[1].o - a[1].i - a[1].o).slice(0, 6);
+  return (
+    <section className="card">
+      <div className="hd"><h2>Valores por categoria</h2><LinkTag href="/app/financas/relatorio">Detalhes →</LinkTag></div>
+      {rows.length ? rows.map(([id, v]) => {
+        const c = catOf(id || null), net = Math.round((v.i - v.o) * 100) / 100;
+        return (
+          <div className="li" key={id || 'x'}>
+            <span className="dot" style={{ background: c.color }} />
+            <span className="t"><div>{c.name}</div></span>
+            <span className="vals">
+              <span className={net >= 0 ? 'vin' : 'vout'}><b>{net > 0 ? '+ ' : net < 0 ? '− ' : ''}{brl0(Math.abs(net))}</b></span>
+              {v.i > 0 && v.o > 0 && <span className="vsub">entrou {brl0(v.i)} · saiu {brl0(v.o)}</span>}
+            </span>
+          </div>
+        );
+      }) : <p className="empty">Nada lançado neste mês.</p>}
+    </section>
+  );
+}
+
+function Metas({ open, close }: W) {
+  const { goals, goalSaved } = useFin();
+  return (
+    <section className="card soon">
+      <div className="hd"><h2>Metas</h2><LinkTag href="/app/financas/metas">Ver metas →</LinkTag></div>
+      {goals.length ? goals.slice(0, 3).map((g) => (
+        <div className="li" key={g.id}>
+          <Ring p={(goalSaved[g.id] ?? 0) / g.target} color={g.color} size={56} />
+          <div className="t"><div>{g.name}</div><div>{brl0(goalSaved[g.id] ?? 0)} de {brl0(g.target)}</div></div>
+          <button className="tag" style={{ padding: '10px 12px' }} onClick={() => open(<TxForm preset={{ type: 'out', toGoal: g.id }} onClose={close} />)}>+ Guardar</button>
+        </div>
+      )) : <p className="empty">Nenhuma meta ainda.</p>}
+    </section>
+  );
+}
+
+function Ultimos({ open, close }: W) {
+  const { tx } = useFin();
+  return (
+    <section className="card">
+      <div className="hd"><h2>Últimos lançamentos</h2><LinkTag href="/app/financas/lancamentos">Todos →</LinkTag></div>
+      {tx.length ? tx.slice(0, 5).map((t) => <TxRow key={t.id} t={t} onClick={() => open(<TxForm tx={t} onClose={close} />)} />) : <p className="empty">Nada lançado neste mês.</p>}
+    </section>
+  );
+}
+
+function Tarefas() {
+  return (
+    <section className="card soon">
+      <div className="hd"><h2>Tarefas</h2><span className="tag">Em breve</span></div>
+      <p className="mut" style={{ margin: 0 }}>Listas do dia, rotina e lembretes, ligados ao calendário e às suas contas.</p>
+    </section>
+  );
+}
+
+/** Catálogo de blocos da tela Hoje (a ordem aqui é a padrão). */
+export const WIDGETS: { id: string; name: string; desc: string; area: 'Geral' | 'Finanças' | 'Calendário' | 'Tarefas'; on: boolean; C: (p: W) => React.ReactElement }[] = [
+  { id: 'dia', name: 'Dia de hoje', desc: 'Saudação, dia da semana e data', area: 'Geral', on: true, C: Dia },
+  { id: 'sobra', name: 'Sobra do mês', desc: 'Quanto sobra, com botões de gasto e receita', area: 'Finanças', on: true, C: Sobra },
+  { id: 'agenda', name: 'Agenda de hoje', desc: 'Contas que vencem e lançamentos do dia', area: 'Calendário', on: true, C: Agenda },
+  { id: 'semana', name: 'Esta semana', desc: 'Mini calendário com o que tem em cada dia', area: 'Calendário', on: false, C: Semana },
+  { id: 'contas', name: 'Próximas contas', desc: 'Contas a pagar, com check', area: 'Finanças', on: true, C: Contas },
+  { id: 'categorias', name: 'Valores por categoria', desc: 'Resultado de cada categoria no mês', area: 'Finanças', on: false, C: Categorias },
+  { id: 'metas', name: 'Metas', desc: 'Progresso e botão para guardar', area: 'Finanças', on: true, C: Metas },
+  { id: 'ultimos', name: 'Últimos lançamentos', desc: 'Os lançamentos mais recentes', area: 'Finanças', on: false, C: Ultimos },
+  { id: 'tarefas', name: 'Tarefas', desc: 'Em breve', area: 'Tarefas', on: true, C: Tarefas },
+];
+
+export type LayoutItem = { id: string; on: boolean };
+export const DEFAULT_LAYOUT: LayoutItem[] = WIDGETS.map(({ id, on }) => ({ id, on }));
+
+/** Junta o que a pessoa salvou com o catálogo atual (blocos novos entram no fim, desligados). */
+export function normalizeLayout(saved: unknown): LayoutItem[] {
+  if (!Array.isArray(saved)) return DEFAULT_LAYOUT;
+  const known = new Set(WIDGETS.map((w) => w.id));
+  const seen = new Set<string>();
+  const out: LayoutItem[] = [];
+  for (const it of saved) {
+    if (it && typeof it.id === 'string' && known.has(it.id) && !seen.has(it.id)) {
+      seen.add(it.id);
+      out.push({ id: it.id, on: Boolean(it.on) });
+    }
+  }
+  WIDGETS.forEach((w) => !seen.has(w.id) && out.push({ id: w.id, on: false }));
+  return out;
+}
