@@ -9,6 +9,14 @@ const securityHeaders = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // Endereços antigos das telas de finanças continuam funcionando
+  async redirects() {
+    return ['lancamentos', 'contas', 'metas', 'relatorio'].map((p) => ({
+      source: `/app/${p}`,
+      destination: `/app/financas/${p}`,
+      permanent: false,
+    }));
+  },
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders }];
   },

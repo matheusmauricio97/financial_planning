@@ -1,90 +1,68 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useFin } from '@/components/finance/FinanceProvider';
 import { BillForm, TxForm } from '@/components/finance/forms';
-import { BillRow, Loading, MonthNav, Ring, TxRow, type BillView } from '@/components/finance/ui';
+import { BillRow, Loading, TxRow } from '@/components/finance/ui';
 import { useBillToggle } from '@/components/finance/useBillToggle';
-import { useSummary } from '@/components/finance/useSummary';
+import { useDayAgenda } from '@/components/finance/useDayAgenda';
 import { brl, brl0, MESES } from '@/lib/format';
-import type { Tx } from '@/lib/types';
 
-export default function Inicio() {
-  const { ready, month, people, me, goals, goalSaved, catOf, goalCat, tx } = useFin();
-  const S = useSummary();
+const WEEK = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+
+export default function Hoje() {
+  const { ready, month, setMonth, people, me } = useFin();
+  const { days, todayKey, S } = useDayAgenda();
   const toggle = useBillToggle();
   const [sheet, setSheet] = useState<React.ReactNode>(null);
-  const close = () => setSheet(null);
-  if (!ready) return <Loading />;
+  const now = new Date();
+  // "Hoje" sempre olha para o mês atual
+  useEffect(() => { setMonth(now.getFullYear(), now.getMonth()); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!ready || month.m !== now.getMonth() || month.y !== now.getFullYear()) return <Loading />;
 
-  const h = new Date().getHours();
+  const h = now.getHours();
   const hi = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
   const myName = people.find((p) => p.user_id === me.id)?.name;
-  const spent = S.to + S.tb;
-  const base = Math.max(S.ti, spent) || 1;
-  const pend = S.billViews.filter((b) => !b.isPaid).slice(0, 3);
-
-  // Valores por categoria (receita e gasto lado a lado)
-  const byCat = new Map<string, { i: number; o: number }>();
-  S.outCats.forEach((r) => byCat.set(r.id, { i: 0, o: r.total }));
-  S.inCats.forEach((r) => byCat.set(r.id, { o: byCat.get(r.id)?.o ?? 0, i: r.total }));
-  const catRows = [...byCat.entries()].sort((a, b) => b[1].i + b[1].o - a[1].i - a[1].o);
-  const last: Tx[] = tx.slice(0, 4);
+  const today = days.get(todayKey);
+  const overdue = S.billViews.filter((b) => !b.isPaid && Math.min(b.due_day, new Date(month.y, month.m + 1, 0).getDate()) < now.getDate());
+  const next = S.billViews.filter((b) => !b.isPaid && b.due_day > now.getDate()).slice(0, 3);
+  const close = () => setSheet(null);
 
   return (
     <>
-      <section className="card w">
-        <div className="mut">{hi}{myName ? `, ${myName}` : ''} · {MESES[month.m]} de {month.y}</div>
-        <div className="mut" style={{ marginTop: 14 }}>Sobra neste mês</div>
+      <section className="card w hero">
+        <div className="mut">{hi}{myName ? `, ${myName}` : ''}</div>
+        <h2 className="heroday">{WEEK[now.getDay()]}</h2>
+        <div className="mut">{now.getDate()} de {MESES[now.getMonth()]}</div>
+      </section>
+
+      <section className="card">
+        <div className="hd"><h2>Finanças</h2><Link href="/app/financas" className="tag" style={{ padding: '8px 12px' }}>Abrir →</Link></div>
+        <div className="mut">Sobra em {MESES[month.m]}</div>
         <div className="big" style={S.left < 0 ? { color: 'var(--red)' } : undefined}>{brl(S.left)}</div>
-        <div className="mut" style={{ marginTop: 6 }}>Receita {brl0(S.ti)} − gasto {brl(spent)}</div>
-        <div className="tiles">
-          {S.perPerson.map(({ p, in: v }) => <div className="tile" key={p.id}><span>{p.name} ganhou</span><b>{brl0(v)}</b></div>)}
-          <div className="tile"><span>Contas</span><b>{brl0(S.tb)}</b></div>
-          <div className="tile"><span>Gastos avulsos</span><b>{brl0(S.to)}</b></div>
+        <div className="mut" style={{ marginTop: 6 }}>Entrou {brl0(S.ti)} · saiu {brl0(S.to + S.tb)}</div>
+        <div className="row" style={{ gap: 10, marginTop: 16 }}>
+          <button className="go" style={{ margin: 0 }} onClick={() => setSheet(<TxForm preset={{ type: 'out' }} onClose={close} />)}>− Gasto</button>
+          <button className="go lime" style={{ margin: 0 }} onClick={() => setSheet(<TxForm preset={{ type: 'in' }} onClose={close} />)}>+ Receita</button>
         </div>
-        <div className="bar">{S.outCats.map((r) => <i key={r.id || 'x'} title={catOf(r.id || null).name} style={{ width: `${(r.total / base) * 100}%`, background: catOf(r.id || null).color }} />)}</div>
-        <div className="legend">{S.outCats.slice(0, 5).map((r) => <span className="row" style={{ gap: 6 }} key={r.id || 'x'}><span className="dot" style={{ background: catOf(r.id || null).color }} />{catOf(r.id || null).name} <b>{brl0(r.total)}</b></span>)}</div>
-      </section>
-
-      <MonthNav />
-
-      <section className="card">
-        <div className="hd"><h2>Valores por categoria</h2><Link href="/app/relatorio" className="tag" style={{ padding: '8px 12px' }}>Detalhes →</Link></div>
-        {catRows.length ? catRows.map(([id, v]) => {
-          const c = catOf(id || null);
-          return (
-            <div className="li" key={id || 'x'}>
-              <span className="dot" style={{ background: c.color }} />
-              <span className="t"><div>{c.name}</div></span>
-              <span className="vals">
-                {v.i > 0 && <span className="vin">Receita <b>+ {brl0(v.i)}</b></span>}
-                {v.o > 0 && <span className="vout">{id === goalCat?.id ? 'Guardado' : 'Gasto'} <b>− {brl0(v.o)}</b></span>}
-              </span>
-            </div>
-          );
-        }) : <p className="empty">Nada lançado neste mês.</p>}
       </section>
 
       <section className="card">
-        <div className="hd"><h2>Próximas contas</h2><span className="mut">{S.paidCount}/{S.billViews.length} pagas</span></div>
-        {pend.length ? pend.map((b: BillView) => <BillRow key={b.id} b={b} onToggle={() => toggle(b)} onEdit={() => setSheet(<BillForm bill={b} onClose={close} />)} />)
-          : <p className="empty">{S.billViews.length ? 'Tudo pago neste mês. 🎉' : 'Nenhuma conta fixa cadastrada.'}</p>}
-        <Link href="/app/contas" className="li">Ver todas →</Link>
+        <div className="hd"><h2>Agenda de hoje</h2><Link href="/app/calendario" className="tag" style={{ padding: '8px 12px' }}>Calendário →</Link></div>
+        {overdue.length > 0 && <div className="err">{overdue.length} {overdue.length === 1 ? 'conta atrasada' : 'contas atrasadas'}: {overdue.map((b) => b.name).join(', ')}</div>}
+        {today?.bills.length ? today.bills.map((b) => <BillRow key={b.id} b={b} onToggle={() => toggle(b)} onEdit={() => setSheet(<BillForm bill={b} onClose={close} />)} />) : null}
+        {today?.tx.length ? today.tx.map((t) => <TxRow key={t.id} t={t} onClick={() => setSheet(<TxForm tx={t} onClose={close} />)} />) : null}
+        {!today?.bills.length && !today?.tx.length && <p className="empty">Nada para hoje.{next.length ? ` Próxima conta: ${next[0].name}, dia ${next[0].due_day}.` : ''}</p>}
+        <p className="note" style={{ textAlign: 'left', marginTop: 8 }}>Em breve: suas tarefas e compromissos também aparecem aqui.</p>
       </section>
 
-      <section className="card" style={{ background: 'linear-gradient(160deg,light-dark(#eefbd2,#1f2612),var(--card) 55%)' }}>
-        <div className="hd"><h2>Metas</h2><Link href="/app/metas" className="tag" style={{ padding: '8px 12px' }}>Ver metas →</Link></div>
-        {goals.length ? goals.slice(0, 3).map((g) => (
-          <div className="li" key={g.id}><Ring p={(goalSaved[g.id] ?? 0) / g.target} color={g.color} size={58} /><div className="t"><div>{g.name}</div><div>{brl0(goalSaved[g.id] ?? 0)} de {brl0(g.target)}</div></div></div>
-        )) : <p className="empty">Nenhuma meta ainda.</p>}
-      </section>
-
-      <section className="card">
-        <div className="hd"><h2>Últimos lançamentos</h2><button className="plus" onClick={() => setSheet(<TxForm onClose={close} />)} aria-label="Novo lançamento">+</button></div>
-        {last.length ? last.map((t) => <TxRow key={t.id} t={t} onClick={() => setSheet(<TxForm tx={t} onClose={close} />)} />) : <p className="empty">Nada lançado neste mês.</p>}
+      <section className="card soon">
+        <div className="hd"><h2>Tarefas</h2><span className="tag">Em breve</span></div>
+        <p className="mut" style={{ margin: 0 }}>Listas do dia, rotina e lembretes, ligados ao calendário e às suas contas.</p>
+        <Link href="/app/tarefas" className="ghost">Ver o que vem por aí</Link>
       </section>
       {sheet}
     </>
   );
 }
+

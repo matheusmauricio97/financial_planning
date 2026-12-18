@@ -4,30 +4,69 @@ import { usePathname } from 'next/navigation';
 import { Logo } from '@/components/Logo';
 import { useFin } from './FinanceProvider';
 
-const NAV = [
-  { href: '/app', label: 'Início', title: 'Início', d: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z' },
-  { href: '/app/lancamentos', label: 'Lançar', title: 'Lançamentos', d: 'M12 5v14M5 12h14' },
-  { href: '/app/contas', label: 'Contas', title: 'Contas', d: 'M3 9a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 10h18M16 15h2' },
-  { href: '/app/relatorio', label: 'Relatório', title: 'Relatório', d: 'M4 20V10M10 20V4M16 20v-7M2 20h20' },
-  { href: '/app/metas', label: 'Metas', title: 'Metas', d: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 4.2a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6z' },
-  { href: '/app/mais', label: 'Mais', title: 'Mais', d: 'M6 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-6 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-6 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z' },
+type NavItem = { href: string; label: string; title: string; d: string; exact?: boolean };
+
+const ICON = {
+  home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
+  tasks: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8 12l3 3 5-6',
+  wallet: 'M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 10h18M16 15h2',
+  calendar: 'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 3v5M16 3v5',
+  dots: 'M6 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-6 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-6 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+  pie: 'M12 3v9h9A9 9 0 1 1 12 3zM15 3.5A9 9 0 0 1 20.5 9H15z',
+  plus: 'M12 5v14M5 12h14',
+  card: 'M3 9a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 10h18M16 15h2',
+  bars: 'M4 20V10M10 20V4M16 20v-7M2 20h20',
+  target: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 4.2a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6z',
+  back: 'M15 5l-7 7 7 7',
+  shield: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z',
+};
+
+/** Barra principal: os "apps" dentro do app */
+const MAIN: NavItem[] = [
+  { href: '/app', label: 'Hoje', title: 'Hoje', d: ICON.home, exact: true },
+  { href: '/app/tarefas', label: 'Tarefas', title: 'Tarefas', d: ICON.tasks },
+  { href: '/app/financas', label: 'Finanças', title: 'Finanças', d: ICON.wallet },
+  { href: '/app/calendario', label: 'Calendário', title: 'Calendário', d: ICON.calendar },
+  { href: '/app/mais', label: 'Mais', title: 'Mais', d: ICON.dots },
 ];
+
+/** Abas de dentro de Finanças */
+const FIN: NavItem[] = [
+  { href: '/app/financas', label: 'Resumo', title: 'Finanças', d: ICON.pie, exact: true },
+  { href: '/app/financas/lancamentos', label: 'Lançar', title: 'Lançamentos', d: ICON.plus },
+  { href: '/app/financas/contas', label: 'Contas', title: 'Contas', d: ICON.card },
+  { href: '/app/financas/relatorio', label: 'Relatório', title: 'Relatório', d: ICON.bars },
+  { href: '/app/financas/metas', label: 'Metas', title: 'Metas', d: ICON.target },
+];
+
+const isOn = (n: NavItem, path: string) => (n.exact ? path === n.href : path === n.href || path.startsWith(n.href + '/'));
+const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { people, me, sub, ready, fatal, isFree, isAdmin } = useFin();
-  const active = NAV.find((n) => (n.href === '/app' ? path === '/app' : path.startsWith(n.href)));
-  const title = path.startsWith('/app/assinatura') ? 'Assinatura' : path.startsWith('/app/admin') ? 'Administração' : active?.title ?? 'Início';
+  const inFin = path.startsWith('/app/financas');
+  const finTab = FIN.find((n) => isOn(n, path));
+  const mainTab = MAIN.find((n) => isOn(n, path) || (n.href === '/app/financas' && inFin));
+  const title = path.startsWith('/app/assinatura') ? 'Assinatura' : path.startsWith('/app/admin') ? 'Administração' : inFin ? finTab?.title ?? 'Finanças' : mainTab?.title ?? 'Hoje';
   const meName = people.find((p) => p.user_id === me.id)?.name ?? me.email;
   const trialDays = !isFree && sub?.status === 'trialing' ? Math.ceil((new Date(sub.trial_ends_at).getTime() - Date.now()) / 864e5) : null;
 
   return (
     <>
       <header className="top">
-        <Logo />
-        <h1>{title}</h1>
+        {inFin ? (
+          <Link href="/app" className="topback" aria-label="Voltar para o início"><Icon d={ICON.back} /></Link>
+        ) : (
+          <Logo />
+        )}
+        <div className="toptitle">
+          {inFin && finTab?.href !== '/app/financas' && <span className="crumb">Finanças</span>}
+          <h1>{title}</h1>
+        </div>
         <Link className="av" href="/app/mais" aria-label="Sua conta">{(meName || '?').charAt(0).toUpperCase()}</Link>
       </header>
+
       <main className="appmain" aria-live="polite">
         {ready && trialDays !== null && !path.startsWith('/app/assinatura') && (
           <Link href="/app/assinatura" className="banner w">
@@ -37,17 +76,45 @@ export function Shell({ children }: { children: React.ReactNode }) {
         )}
         {fatal ? <div className="card w"><div className="err">{fatal}</div><form action="/auth/sair" method="post"><button className="ghost">Sair</button></form></div> : children}
       </main>
-      <nav className="nav" aria-label="Navegação principal">
+
+      {/* Celular: barra de baixo que troca de conteúdo dentro de Finanças */}
+      <nav className="nav navmob" aria-label={inFin ? 'Navegação de Finanças' : 'Navegação principal'}>
+        {inFin ? (
+          <div className="navset fin" key="fin">
+            <Link href="/app" className="navback" aria-label="Voltar para o menu principal"><Icon d={ICON.back} />Voltar</Link>
+            {FIN.map((n) => (
+              <Link key={n.href} href={n.href} className={isOn(n, path) ? 'on' : ''} aria-current={isOn(n, path) ? 'page' : undefined}><Icon d={n.d} />{n.label}</Link>
+            ))}
+          </div>
+        ) : (
+          <div className="navset" key="main">
+            {MAIN.map((n) => (
+              <Link key={n.href} href={n.href} className={mainTab?.href === n.href ? 'on' : ''} aria-current={mainTab?.href === n.href ? 'page' : undefined}><Icon d={n.d} />{n.label}</Link>
+            ))}
+          </div>
+        )}
+      </nav>
+
+      {/* Computador: menu lateral com Finanças aberto quando você está nela */}
+      <nav className="nav navdesk" aria-label="Navegação">
         <Link href="/app" className="brand"><Logo /><b>Organizando<br />suas finanças</b></Link>
-        {NAV.map((n) => (
-          <Link key={n.href} href={n.href} className={active?.href === n.href ? 'on' : ''} aria-current={active?.href === n.href ? 'page' : undefined}>
-            <svg viewBox="0 0 24 24"><path d={n.d} /></svg>{n.label}
-          </Link>
+        {MAIN.map((n) => (
+          <div key={n.href} className="navgroup">
+            <Link href={n.href} className={mainTab?.href === n.href && !(n.href === '/app/financas' && inFin && finTab?.href !== '/app/financas') ? 'on' : mainTab?.href === n.href ? 'parent' : ''}>
+              <Icon d={n.d} />{n.label}
+              {n.href === '/app/financas' && <span className="caret">{inFin ? '⌄' : '›'}</span>}
+            </Link>
+            {n.href === '/app/financas' && inFin && (
+              <div className="subnav">
+                {FIN.slice(1).map((f) => (
+                  <Link key={f.href} href={f.href} className={isOn(f, path) ? 'on' : ''}><Icon d={f.d} />{f.label}</Link>
+                ))}
+              </div>
+            )}
+          </div>
         ))}
         {isAdmin && (
-          <Link href="/app/admin" className={`adminlink ${path.startsWith('/app/admin') ? 'on' : ''}`}>
-            <svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" /></svg>Admin
-          </Link>
+          <Link href="/app/admin" className={`adminlink ${path.startsWith('/app/admin') ? 'on' : ''}`}><Icon d={ICON.shield} />Admin</Link>
         )}
       </nav>
     </>
