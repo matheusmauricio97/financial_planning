@@ -10,7 +10,7 @@ import { brl, brl0, MESES } from '@/lib/format';
 import type { Tx } from '@/lib/types';
 
 export default function FinancasResumo() {
-  const { ready, month, people, me, goals, goalSaved, catOf, goalCat, tx } = useFin();
+  const { ready, month, people, me, goals, goalSaved, catOf, tx } = useFin();
   const S = useSummary();
   const toggle = useBillToggle();
   const [sheet, setSheet] = useState<React.ReactNode>(null);
@@ -57,10 +57,16 @@ export default function FinancasResumo() {
             <div className="li" key={id || 'x'}>
               <span className="dot" style={{ background: c.color }} />
               <span className="t"><div>{c.name}</div></span>
-              <span className="vals">
-                {v.i > 0 && <span className="vin">Receita <b>+ {brl0(v.i)}</b></span>}
-                {v.o > 0 && <span className="vout">{id === goalCat?.id ? 'Guardado' : 'Gasto'} <b>− {brl0(v.o)}</b></span>}
-              </span>
+              {/* Resultado = entrou − saiu, igual ao Relatório */}
+              {(() => {
+                const net = Math.round((v.i - v.o) * 100) / 100;
+                return (
+                  <span className="vals">
+                    <span className={net >= 0 ? 'vin' : 'vout'}><b>{net > 0 ? '+ ' : net < 0 ? '− ' : ''}{brl0(Math.abs(net))}</b></span>
+                    {v.i > 0 && v.o > 0 && <span className="vsub">entrou {brl0(v.i)} · saiu {brl0(v.o)}</span>}
+                  </span>
+                );
+              })()}
             </div>
           );
         }) : <p className="empty">Nada lançado neste mês.</p>}
