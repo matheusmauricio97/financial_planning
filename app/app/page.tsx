@@ -50,7 +50,7 @@ export default function Inicio() {
       <MonthNav />
 
       <section className="card">
-        <div className="hd"><h2>Valores por categoria</h2></div>
+        <div className="hd"><h2>Valores por categoria</h2><Link href="/app/relatorio" className="tag" style={{ padding: '8px 12px' }}>Detalhes →</Link></div>
         {catRows.length ? catRows.map(([id, v]) => {
           const c = catOf(id || null);
           return (

@@ -25,7 +25,8 @@ h1,h2,h3{margin:0;line-height:1.08;font-weight:700}
 .banner b{color:var(--lime)}
 
 .nav{position:fixed;left:50%;bottom:14px;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(540px,calc(100% - 20px));background:light-dark(rgba(248,248,246,.92),rgba(30,30,32,.92));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:32px;display:flex;padding:6px;box-shadow:0 8px 30px rgba(0,0,0,.14);z-index:6}
-.nav a{flex:1;display:grid;justify-items:center;gap:2px;padding:8px 2px;border-radius:26px;font-size:13px;color:var(--mut);text-decoration:none;min-height:56px}
+.nav a{flex:1;display:grid;justify-items:center;gap:2px;padding:8px 2px;border-radius:26px;font-size:12px;color:var(--mut);text-decoration:none;min-height:56px}
+@media(max-width:380px){.nav a{font-size:11px;padding:8px 0}}
 .nav a.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .nav a svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .nav .brand{display:none}
@@ -96,6 +97,10 @@ h1,h2,h3{margin:0;line-height:1.08;font-weight:700}
 .bd summary b{min-width:84px;text-align:right}
 .mini{width:24%;height:10px;border-radius:6px;overflow:hidden;flex:none}.mini i{display:block;height:100%;border-radius:6px}
 .sub{display:flex;gap:10px;padding:6px 0 6px 20px;font-size:15px}.bd[open]{padding-bottom:8px}
+.rcat{border-top:1px solid var(--line)}.rcat:first-of-type{border-top:0}.rcat>.li{border-top:0}
+.rsubs{margin:0 0 10px 22px;padding-left:12px;border-left:2px solid var(--line)}
+.rsubs .li{padding:10px 0}
+.rbar{display:block;height:7px;border-radius:5px;overflow:hidden;margin:6px 0 4px;max-width:260px}.rbar i{display:block;height:100%;border-radius:5px}
 .loading{display:grid;place-items:center;min-height:40vh;color:var(--mut)}
 
 /* ---------- forms / sheet ---------- */
