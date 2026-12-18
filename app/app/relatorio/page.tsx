@@ -133,12 +133,16 @@ export default function Relatorio() {
     else if (it.bill) setSheet(<BillForm bill={it.bill} onClose={closeEdit} />);
   };
 
-  const Amounts = ({ i, o }: { i: number; o: number }) => (
-    <span className="vals">
-      {i > 0 && <span className="vin">Receita <b>+ {brl0(i)}</b></span>}
-      {o > 0 && <span className="vout">Gasto <b>− {brl0(o)}</b></span>}
-    </span>
-  );
+  // Resultado = entrou − saiu (verde se sobrou, vermelho se faltou)
+  const Amounts = ({ i, o }: { i: number; o: number }) => {
+    const net = Math.round((i - o) * 100) / 100;
+    return (
+      <span className="vals">
+        <span className={net >= 0 ? 'vin' : 'vout'}><b>{net > 0 ? '+ ' : net < 0 ? '− ' : ''}{brl0(Math.abs(net))}</b></span>
+        {i > 0 && o > 0 && <span className="vsub">entrou {brl0(i)} · saiu {brl0(o)}</span>}
+      </span>
+    );
+  };
 
   return (
     <>

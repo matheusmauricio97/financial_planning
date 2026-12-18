@@ -90,6 +90,8 @@ h1,h2,h3{margin:0;line-height:1.08;font-weight:700}
 .vals span{padding:3px 10px;border-radius:10px;white-space:nowrap}
 .vin{background:light-dark(#e3f5d6,#1d2e14);color:light-dark(#2f6b20,#a6d98a)}
 .vout{background:light-dark(#f8e1df,#331a19);color:light-dark(#9b2c25,#f0a49e)}
+.vals .vsub{padding:0;background:none;color:var(--mut);font-size:12px;white-space:normal;text-align:right}
+.vals b{font-size:15px}
 .bd{border-top:1px solid var(--line)}.bd:first-of-type{border-top:0}
 .bd summary{display:flex;align-items:center;gap:10px;padding:11px 0;cursor:pointer;list-style:none;min-height:44px}
 .bd summary::-webkit-details-marker{display:none}
