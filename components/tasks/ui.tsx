@@ -5,6 +5,11 @@ import { ConfirmButton, Sheet } from '@/components/finance/ui';
 import { DIAS, hm, MESES, pDate, PAL, todayIso } from '@/lib/format';
 import type { ListItem, Priority, RoutineItem, Task, TaskList } from '@/lib/types';
 import { useTasks } from './TasksProvider';
+import { useRouter } from 'next/navigation';
+import { useBillToggle } from '@/components/finance/useBillToggle';
+import type { BillView } from '@/components/finance/ui';
+import type { Tx } from '@/lib/types';
+import { brl0 } from '@/lib/format';
 
 export const PRIO: Record<Priority, { label: string; color: string }> = {
   alta: { label: 'Alta', color: '#d9534f' },
@@ -365,5 +370,81 @@ export function MissingTables() {
     <section className="card w">
       <div className="err">Falta criar as tabelas de Tarefas: no Supabase, rode o arquivo supabase/migrations/0006_tasks.sql (SQL Editor › Run) e recarregue a página.</div>
     </section>
+  );
+}
+
+/* ---------------- finanças dentro das tarefas ---------------- */
+
+/** Verbo do item financeiro: futuro/hoje = a fazer; passado = feito. */
+function finVerb(type: 'in' | 'out', isGoal: boolean, past: boolean) {
+  if (isGoal) return type === 'out' ? (past ? 'Guardado' : 'Guardar') : past ? 'Resgatado' : 'Resgatar';
+  return type === 'in' ? (past ? 'Recebido' : 'Receber') : past ? 'Pago' : 'Pagar';
+}
+
+export function FinBillRow({ b }: { b: BillView }) {
+  const { catOf, subOf, goals, personOf } = useFin();
+  const toggle = useBillToggle();
+  const router = useRouter();
+  const c = catOf(b.category_id);
+  const sub = goals.find((g) => g.id === b.goal_id)?.name ?? subOf(b.subcategory_id)?.name;
+  const v = b.isPaid ? b.paidAmount : b.amount;
+  return (
+    <div className={`li fin ${b.isPaid ? 'done' : ''}`}>
+      <button className={`chk ${b.isPaid ? 'on' : ''}`} onClick={() => toggle(b)} aria-label={`Marcar ${b.name} como ${b.isPaid ? 'não paga' : 'paga'}`}>{b.isPaid ? '✓' : ''}</button>
+      <span className="finic out">↑</span>
+      <button className="t" onClick={() => router.push('/app/financas/contas')}>
+        <div>{finVerb('out', c.is_goals, b.isPaid)} <b>{brl0(v)}</b> · {c.name}</div>
+        <div><span>{sub ? `${sub} · ` : ''}conta fixa{personOf(b.person_id) ? ` · ${personOf(b.person_id)!.name}` : ''}</span></div>
+      </button>
+      <span className="more" aria-hidden="true">›</span>
+    </div>
+  );
+}
+
+export function FinTxRow({ t }: { t: Tx }) {
+  const { catOf, subOf, goals, personOf } = useFin();
+  const router = useRouter();
+  const c = catOf(t.category_id);
+  const sub = goals.find((g) => g.id === t.goal_id)?.name ?? subOf(t.subcategory_id)?.name;
+  const past = t.date < todayIso();
+  const extra = [sub, personOf(t.person_id)?.name, t.installment_of ? `${t.repeat_kind === 'm' ? 'mês' : 'parcela'} ${t.installment_n}/${t.installment_of}` : null].filter(Boolean).join(' · ');
+  return (
+    <button className={`li fin ${past ? 'done' : ''}`} onClick={() => router.push('/app/financas/lancamentos')}>
+      <span className={`finic ${t.type}`}>{t.type === 'in' ? '↓' : '↑'}</span>
+      <span className="t">
+        <div>{finVerb(t.type, c.is_goals, past)} <b style={{ color: t.type === 'in' ? 'var(--green)' : undefined }}>{brl0(t.amount)}</b> · {c.name}</div>
+        {extra && <div><span>{extra}</span></div>}
+      </span>
+      <span className="more" aria-hidden="true">›</span>
+    </button>
+  );
+}
+
+/** Resumo de dinheiro de um dia: quanto entra e quanto sai (contas + lançamentos). */
+export function finSummary(bills: BillView[], tx: Tx[]) {
+  const inV = tx.filter((t) => t.type === 'in').reduce((s, t) => s + t.amount, 0);
+  const outV = tx.filter((t) => t.type === 'out').reduce((s, t) => s + t.amount, 0) + bills.reduce((s, b) => s + (b.isPaid ? b.paidAmount : b.amount), 0);
+  return { inV, outV, n: bills.length + tx.length };
+}
+
+/** Bloco "Finanças do dia" usado na agenda de tarefas e na tela Hoje. */
+export function FinDay({ bills, tx, date, compact }: { bills: BillView[]; tx: Tx[]; date: string; compact?: boolean }) {
+  if (!bills.length && !tx.length) return null;
+  const s = finSummary(bills, tx);
+  const past = date < todayIso();
+  return (
+    <div className="finday">
+      <div className="findayhd">
+        <b>Finanças do dia</b>
+        <span className="mut">
+          {s.inV > 0 && <span style={{ color: 'var(--green)' }}>{past ? 'entrou' : 'receber'} {brl0(s.inV)}</span>}
+          {s.inV > 0 && s.outV > 0 && ' · '}
+          {s.outV > 0 && <span>{past ? 'saiu' : 'pagar'} {brl0(s.outV)}</span>}
+        </span>
+      </div>
+      {bills.map((b) => <FinBillRow key={b.id} b={b} />)}
+      {(compact ? tx.slice(0, 3) : tx).map((t) => <FinTxRow key={t.id} t={t} />)}
+      {compact && tx.length > 3 && <p className="mut" style={{ fontSize: 14, margin: '6px 0 0' }}>+ {tx.length - 3} lançamentos em Finanças</p>}
+    </div>
   );
 }

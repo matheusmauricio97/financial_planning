@@ -7,7 +7,7 @@ import { useBillToggle } from '@/components/finance/useBillToggle';
 import { useDayAgenda } from '@/components/finance/useDayAgenda';
 import { brl, brl0, MESES, pad, todayIso } from '@/lib/format';
 import { useTasks } from '@/components/tasks/TasksProvider';
-import { RoutineForm, RoutineRow, TaskForm, TaskRow } from '@/components/tasks/ui';
+import { FinDay, RoutineForm, RoutineRow, TaskForm, TaskRow } from '@/components/tasks/ui';
 
 type Open = (n: React.ReactNode) => void;
 type W = { open: Open; close: () => void };
@@ -167,6 +167,8 @@ function Ultimos({ open, close }: W) {
 
 function Tarefas({ open, close }: W) {
   const { ready, missing, tasks } = useTasks();
+  const { tx } = useFin();
+  const { days } = useDayAgenda();
   const today = todayIso();
   if (!ready) return <section className="card"><p className="empty">Carregando tarefas…</p></section>;
   if (missing) return <section className="card"><div className="hd"><h2>Tarefas</h2></div><p className="mut" style={{ margin: 0 }}>Rode 0006_tasks.sql no Supabase para ativar.</p></section>;
@@ -175,6 +177,7 @@ function Tarefas({ open, close }: W) {
   return (
     <section className="card">
       <div className="hd"><h2>Tarefas de hoje</h2><span className="mut">{done}/{mine.length}</span><LinkTag href="/app/tarefas">Abrir →</LinkTag></div>
+      <FinDay bills={days.get(today)?.bills ?? []} tx={tx.filter((t) => t.date === today)} date={today} compact />
       {mine.length ? mine.slice(0, 6).map((t) => <TaskRow key={t.id} t={t} showDate={t.due_date !== today} onEdit={() => open(<TaskForm task={t} onClose={close} />)} />) : <p className="empty">Nenhuma tarefa para hoje.</p>}
       <button className="ghost" onClick={() => open(<TaskForm date={today} onClose={close} />)}>+ Nova tarefa</button>
     </section>

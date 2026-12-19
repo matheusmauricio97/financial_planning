@@ -152,6 +152,13 @@ h1,h2,h3{margin:0;line-height:1.08;font-weight:700}
 .wday{border-top:1px solid var(--line);padding:6px 0}.wday:first-child{border-top:0}
 .wdayhd{display:flex;gap:10px;align-items:center;width:100%;padding:10px 0;text-align:left;min-height:44px}.wdayhd b{flex:1;font-size:17px}
 .todaypill{color:var(--ink)}.todaypill::after{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--lime);margin-left:8px;vertical-align:2px}
+.finday{background:var(--chip);border-radius:20px;padding:12px 14px 6px;margin:12px 0 4px}
+.findayhd{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;justify-content:space-between;margin-bottom:2px}.findayhd .mut{font-size:14px}
+.li.fin{padding:10px 0}.li.fin .t>div:first-child{font-weight:500}.li.fin b{font-weight:700}
+.finic{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-weight:800;flex:none;font-size:15px}
+.finic.in{background:light-dark(#e3f5d6,#1d2e14);color:var(--green)}.finic.out{background:light-dark(#f8e1df,#331a19);color:light-dark(#9b2c25,#f0a49e)}
+.li.fin.done .finic{opacity:.6}
+.finswitch{margin-top:12px;padding:8px 12px;font-size:13px}
 .loading{display:grid;place-items:center;min-height:40vh;color:var(--mut)}
 
 /* ---------- forms / sheet ---------- */

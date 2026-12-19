@@ -2,25 +2,25 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useFin } from '@/components/finance/FinanceProvider';
-import { BillForm } from '@/components/finance/forms';
-import { BillRow, Loading } from '@/components/finance/ui';
-import { useBillToggle } from '@/components/finance/useBillToggle';
+import { Loading } from '@/components/finance/ui';
 import { useDayAgenda } from '@/components/finance/useDayAgenda';
 import { useTasks } from '@/components/tasks/TasksProvider';
-import { dayLabel, listIcon, listProgress, ListSheet, ListForm, MissingTables, QuickAdd, RoutineForm, RoutineRow, TaskForm, TaskRow } from '@/components/tasks/ui';
-import { addDays, DIAS, hm, MESES, pDate, todayIso } from '@/lib/format';
+import { FinDay, finSummary, dayLabel, listIcon, listProgress, ListSheet, ListForm, MissingTables, QuickAdd, RoutineForm, RoutineRow, TaskForm, TaskRow } from '@/components/tasks/ui';
+import { addDays, brl0, DIAS, hm, MESES, pDate, todayIso } from '@/lib/format';
 import type { RoutineItem, Task, TaskList } from '@/lib/types';
 
 type Row = { k: string; time: string; node: React.ReactNode; done: boolean };
 
 export default function Agenda() {
-  const { ready: finReady, setMonth, month } = useFin();
+  const { ready: finReady, setMonth, month, tx: finTx } = useFin();
   const { ready, missing, tasks, lists, items, itemDone, routineFor, isChecked } = useTasks();
   const { days } = useDayAgenda();
-  const toggleBill = useBillToggle();
   const [mode, setMode] = useState<'dia' | 'semana'>('dia');
   const [date, setDate] = useState(todayIso());
   const [sheet, setSheet] = useState<React.ReactNode>(null);
+  const [showFin, setShowFin] = useState(true);
+  useEffect(() => { try { setShowFin(localStorage.getItem('tasks-show-fin') !== '0'); } catch {} }, []);
+  const flipFin = () => { const v = !showFin; setShowFin(v); try { localStorage.setItem('tasks-show-fin', v ? '1' : '0'); } catch {} };
   const close = () => setSheet(null);
   const today = todayIso();
 
@@ -44,13 +44,16 @@ export default function Agenda() {
     routineFor(ds).forEach((r) => rows.push({ k: `r${r.id}`, time: hm(r.time) || '98', done: isChecked(r.id, ds), node: (
       <div className="tagged" key={r.id}><RoutineRow r={r} date={ds} onEdit={() => editRoutine(r)} canCheck={ds <= today} /><span className="kind">rotina</span></div>
     ) }));
-    (days.get(ds)?.bills ?? []).forEach((b) => rows.push({ k: `b${b.id}`, time: '97', done: b.isPaid, node: (
-      <div className="tagged" key={b.id}><BillRow b={b} onToggle={() => toggleBill(b)} onEdit={() => setSheet(<BillForm bill={b} onClose={close} />)} /><span className="kind">conta</span></div>
-    ) }));
     return rows.sort((a, b) => a.time.localeCompare(b.time));
   };
 
   const rows = dayRows(date);
+  // Finanças do dia (só quando o mês carregado nas Finanças é o da data)
+  const finFor = (ds: string) => {
+    const loaded = Number(ds.slice(0, 4)) === month.y && Number(ds.slice(5, 7)) - 1 === month.m;
+    return loaded ? { bills: days.get(ds)?.bills ?? [], tx: finTx.filter((t) => t.date === ds) } : { bills: [], tx: [] };
+  };
+  const fin = finFor(date);
   const doneN = rows.filter((r) => r.done).length;
   const late = tasks.filter((t) => !t.done_at && t.due_date && t.due_date < today);
   const next7 = tasks.filter((t) => !t.done_at && t.due_date && t.due_date > date && t.due_date <= addDays(date, 7));
@@ -93,7 +96,9 @@ export default function Agenda() {
           <section className="card">
             <div className="hd"><h2>{date === today ? 'Agenda de hoje' : `Agenda de ${dayLabel(date).toLowerCase()}`}</h2><span className="mut">{doneN}/{rows.length} feitas</span></div>
             <QuickAdd date={date} />
-            <div style={{ marginTop: 10 }}>{rows.length ? rows.map((r) => <div key={r.k}>{r.node}</div>) : <p className="empty">Nada para este dia ainda.</p>}</div>
+            {showFin && <FinDay bills={fin.bills} tx={fin.tx} date={date} />}
+            <div style={{ marginTop: 10 }}>{rows.length ? rows.map((r) => <div key={r.k}>{r.node}</div>) : <p className="empty">Nenhuma tarefa para este dia ainda.</p>}</div>
+            <button className="tag finswitch" onClick={flipFin}>{showFin ? '✓ Mostrando finanças do dia' : 'Mostrar finanças do dia'}</button>
           </section>
           <div className="col">
             <section className="card">
@@ -122,11 +127,11 @@ export default function Agenda() {
                   <span className="mut">›</span>
                 </button>
                 {r.filter((x) => x.k.startsWith('t')).map((x) => <div key={x.k}>{x.node}</div>)}
-                {r.some((x) => !x.k.startsWith('t')) && (
-                  <p className="mut" style={{ fontSize: 14, margin: '2px 0 8px' }}>
-                    {[r.filter((x) => x.k.startsWith('r')).length && `${r.filter((x) => x.k.startsWith('r')).length} da rotina`, r.filter((x) => x.k.startsWith('b')).length && `${r.filter((x) => x.k.startsWith('b')).length} conta(s)`].filter(Boolean).join(' · ')}
-                  </p>
-                )}
+                {(() => {
+                  const f = finFor(ds), s = finSummary(f.bills, f.tx), nr = r.filter((x) => x.k.startsWith('r')).length;
+                  const bits = [nr ? `${nr} da rotina` : '', showFin && s.inV ? `receber ${brl0(s.inV)}` : '', showFin && s.outV ? `pagar ${brl0(s.outV)}` : ''].filter(Boolean);
+                  return bits.length ? <p className="mut" style={{ fontSize: 14, margin: '2px 0 8px' }}>{bits.join(' · ')}</p> : null;
+                })()}
               </div>
             );
           })}
