@@ -40,6 +40,13 @@ const FIN: NavItem[] = [
   { href: '/app/financas/metas', label: 'Metas', title: 'Metas', d: ICON.target },
 ];
 
+/** Abas de dentro de Tarefas */
+const TASKS: NavItem[] = [
+  { href: '/app/tarefas', label: 'Agenda', title: 'Tarefas', d: ICON.tasks, exact: true },
+  { href: '/app/tarefas/rotina', label: 'Rotina', title: 'Rotina', d: 'M12 3a9 9 0 1 0 9 9M12 7v5l3 2M21 3v5h-5' },
+  { href: '/app/tarefas/listas', label: 'Listas', title: 'Listas', d: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01' },
+];
+
 const isOn = (n: NavItem, path: string) => (n.exact ? path === n.href : path === n.href || path.startsWith(n.href + '/'));
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
@@ -51,22 +58,25 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const go = (href: string) => () => { if (href !== realPath) setPending(href); };
   const { people, me, sub, ready, fatal, isFree, isAdmin } = useFin();
   const inFin = path.startsWith('/app/financas');
-  const finTab = FIN.find((n) => isOn(n, path));
-  const mainTab = MAIN.find((n) => isOn(n, path) || (n.href === '/app/financas' && inFin));
-  const title = path.startsWith('/app/assinatura') ? 'Assinatura' : path.startsWith('/app/admin') ? 'Administração' : inFin ? finTab?.title ?? 'Finanças' : mainTab?.title ?? 'Hoje';
+  const inTasks = path.startsWith('/app/tarefas');
+  const SUB = inFin ? FIN : inTasks ? TASKS : null; // módulo com abas próprias
+  const subRoot = inFin ? '/app/financas' : '/app/tarefas';
+  const finTab = SUB?.find((n) => isOn(n, path));
+  const mainTab = MAIN.find((n) => isOn(n, path) || (n.href === '/app/financas' && inFin) || (n.href === '/app/tarefas' && inTasks));
+  const title = path.startsWith('/app/assinatura') ? 'Assinatura' : path.startsWith('/app/admin') ? 'Administração' : SUB ? finTab?.title ?? (inFin ? 'Finanças' : 'Tarefas') : mainTab?.title ?? 'Hoje';
   const meName = people.find((p) => p.user_id === me.id)?.name ?? me.email;
   const trialDays = !isFree && sub?.status === 'trialing' ? Math.ceil((new Date(sub.trial_ends_at).getTime() - Date.now()) / 864e5) : null;
 
   return (
     <>
       <header className="top">
-        {inFin ? (
+        {SUB ? (
           <Link href="/app" onClick={go('/app')} className="topback" aria-label="Voltar para o início"><Icon d={ICON.back} /></Link>
         ) : (
           <Logo />
         )}
         <div className="toptitle">
-          {inFin && finTab?.href !== '/app/financas' && <span className="crumb">Finanças</span>}
+          {SUB && finTab?.href !== subRoot && <span className="crumb">{inFin ? 'Finanças' : 'Tarefas'}</span>}
           <h1>{title}</h1>
         </div>
         <Link className="av" href="/app/mais" aria-label="Sua conta">{(meName || '?').charAt(0).toUpperCase()}</Link>
@@ -83,11 +93,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Celular: barra de baixo que troca de conteúdo dentro de Finanças */}
-      <nav className="nav navmob" aria-label={inFin ? 'Navegação de Finanças' : 'Navegação principal'}>
-        {inFin ? (
-          <div className="navset fin" key="fin">
+      <nav className="nav navmob" aria-label={SUB ? `Navegação de ${inFin ? 'Finanças' : 'Tarefas'}` : 'Navegação principal'}>
+        {SUB ? (
+          <div className="navset fin" key={subRoot}>
             <Link href="/app" onClick={go('/app')} className="navback" aria-label="Voltar para o menu principal"><Icon d={ICON.back} />Voltar</Link>
-            {FIN.map((n) => (
+            {SUB.map((n) => (
               <Link key={n.href} href={n.href} onClick={go(n.href)} className={isOn(n, path) ? 'on' : ''} aria-current={isOn(n, path) ? 'page' : undefined}><Icon d={n.d} />{n.label}</Link>
             ))}
           </div>
@@ -105,13 +115,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <Link href="/app" className="brand"><Logo /><b>Organizando<br />suas finanças</b></Link>
         {MAIN.map((n) => (
           <div key={n.href} className="navgroup">
-            <Link href={n.href} onClick={go(n.href)} className={mainTab?.href === n.href && !(n.href === '/app/financas' && inFin && finTab?.href !== '/app/financas') ? 'on' : mainTab?.href === n.href ? 'parent' : ''}>
+            <Link href={n.href} onClick={go(n.href)} className={mainTab?.href === n.href && !(SUB && n.href === subRoot && finTab?.href !== subRoot) ? 'on' : mainTab?.href === n.href ? 'parent' : ''}>
               <Icon d={n.d} />{n.label}
-              {n.href === '/app/financas' && <span className="caret">{inFin ? '⌄' : '›'}</span>}
+              {(n.href === '/app/financas' || n.href === '/app/tarefas') && <span className="caret">{SUB && n.href === subRoot ? '⌄' : '›'}</span>}
             </Link>
-            {n.href === '/app/financas' && inFin && (
+            {SUB && n.href === subRoot && (
               <div className="subnav">
-                {FIN.slice(1).map((f) => (
+                {SUB.slice(1).map((f) => (
                   <Link key={f.href} href={f.href} onClick={go(f.href)} className={isOn(f, path) ? 'on' : ''}><Icon d={f.d} />{f.label}</Link>
                 ))}
               </div>

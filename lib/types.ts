@@ -41,3 +41,20 @@ export type Subscription = {
   provider: string | null;
 };
 export type Invite = { id: string; email: string; token: string; expires_at: string; accepted_at: string | null };
+
+/* ---------- Tarefas ---------- */
+export type Priority = 'alta' | 'media' | 'baixa' | 'nenhuma';
+export type Task = {
+  id: string;
+  title: string;
+  notes: string;
+  due_date: string | null;
+  due_time: string | null;
+  priority: Priority;
+  person_id: string | null;
+  done_at: string | null;
+};
+export type RoutineItem = { id: string; title: string; note: string; time: string | null; weekdays: number[]; sort: number };
+export type RoutineCheck = { item_id: string; date: string };
+export type TaskList = { id: string; name: string; kind: 'compras' | 'checklist'; color: string; daily_reset: boolean; sort: number };
+export type ListItem = { id: string; list_id: string; text: string; done_on: string | null; sort: number };

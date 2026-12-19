@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { FinanceProvider } from '@/components/finance/FinanceProvider';
 import { Shell } from '@/components/finance/Shell';
+import { TasksProvider } from '@/components/tasks/TasksProvider';
 
 export const metadata: Metadata = { title: 'App', robots: { index: false } };
 
@@ -9,7 +10,9 @@ export const metadata: Metadata = { title: 'App', robots: { index: false } };
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <FinanceProvider>
-      <Shell>{children}</Shell>
+      <TasksProvider>
+        <Shell>{children}</Shell>
+      </TasksProvider>
     </FinanceProvider>
   );
 }

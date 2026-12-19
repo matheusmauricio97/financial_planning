@@ -41,3 +41,11 @@ export const parseMoney = (v: string) => {
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
 };
 export const moneyInput = (v: number | '' | null | undefined) => (v ? String(v).replace('.', ',') : '');
+
+/** Soma dias a uma data AAAA-MM-DD (data local). */
+export const addDays = (ds: string, n: number) => {
+  const d = pDate(ds);
+  return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
+};
+/** "09:30:00" → "09:30" */
+export const hm = (t: string | null | undefined) => (t ? t.slice(0, 5) : '');

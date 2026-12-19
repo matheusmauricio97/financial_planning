@@ -5,6 +5,8 @@ import { BillForm, TxForm } from '@/components/finance/forms';
 import { BillRow, Loading, MonthNav, TxRow } from '@/components/finance/ui';
 import { useBillToggle } from '@/components/finance/useBillToggle';
 import { useDayAgenda } from '@/components/finance/useDayAgenda';
+import { useTasks } from '@/components/tasks/TasksProvider';
+import { TaskForm, TaskRow } from '@/components/tasks/ui';
 import { brl0, DIAS, MESES, pad } from '@/lib/format';
 
 const WK = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
@@ -12,6 +14,7 @@ const WK = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
 export default function Calendario() {
   const { ready, month } = useFin();
   const { days, todayKey } = useDayAgenda();
+  const { tasks } = useTasks();
   const toggle = useBillToggle();
   const [sel, setSel] = useState<string | null>(null);
   const [sheet, setSheet] = useState<React.ReactNode>(null);
@@ -45,6 +48,7 @@ export default function Calendario() {
                   {paid && <i style={{ background: '#8aab7b' }} />}
                   {hasIn && <i style={{ background: 'var(--green)' }} />}
                   {hasOut && <i style={{ background: '#e0b13c' }} />}
+                  {tasks.some((t) => t.due_date === k) && <i style={{ background: '#6650d0' }} />}
                 </span>
               </button>
             );
@@ -56,6 +60,7 @@ export default function Calendario() {
           <span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: '#8aab7b' }} />Paga</span>
           <span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: 'var(--green)' }} />Receita</span>
           <span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: '#e0b13c' }} />Gasto</span>
+          <span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: '#6650d0' }} />Tarefa</span>
         </div>
       </section>
 
@@ -63,13 +68,15 @@ export default function Calendario() {
         <div className="hd"><h2>{DIAS[selDate.getDay()]}., {selDate.getDate()} de {MESES[selDate.getMonth()]}</h2></div>
         {info?.bills.map((b) => <BillRow key={b.id} b={b} onToggle={() => toggle(b)} onEdit={() => setSheet(<BillForm bill={b} onClose={close} />)} />)}
         {info?.tx.map((t) => <TxRow key={t.id} t={t} onClick={() => setSheet(<TxForm tx={t} onClose={close} />)} />)}
-        {!info?.bills.length && !info?.tx.length && <p className="empty">Nada neste dia.</p>}
+        {tasks.filter((t) => t.due_date === selKey).map((t) => <TaskRow key={t.id} t={t} onEdit={() => setSheet(<TaskForm task={t} onClose={close} />)} />)}
+        {!info?.bills.length && !info?.tx.length && !tasks.some((t) => t.due_date === selKey) && <p className="empty">Nada neste dia.</p>}
+        <button className="ghost" onClick={() => setSheet(<TaskForm date={selKey} onClose={close} />)}>+ Tarefa neste dia</button>
         {info && (info.tx.length > 0) && (
           <p className="mut" style={{ fontSize: 14, marginBottom: 0 }}>
             Entrou {brl0(info.tx.filter((t) => t.type === 'in').reduce((s, t) => s + t.amount, 0))} · saiu {brl0(info.tx.filter((t) => t.type === 'out').reduce((s, t) => s + t.amount, 0))}
           </p>
         )}
-        <p className="note" style={{ textAlign: 'left', marginTop: 10 }}>Em breve: tarefas, compromissos e sua agenda do Google aparecem aqui também.</p>
+        <p className="note" style={{ textAlign: 'left', marginTop: 10 }}>Em breve: compromissos e sua agenda do Google aparecem aqui também.</p>
       </section>
       {sheet}
     </>

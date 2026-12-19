@@ -5,7 +5,9 @@ import { BillForm, TxForm } from '@/components/finance/forms';
 import { BillRow, Ring, TxRow } from '@/components/finance/ui';
 import { useBillToggle } from '@/components/finance/useBillToggle';
 import { useDayAgenda } from '@/components/finance/useDayAgenda';
-import { brl, brl0, MESES, pad } from '@/lib/format';
+import { brl, brl0, MESES, pad, todayIso } from '@/lib/format';
+import { useTasks } from '@/components/tasks/TasksProvider';
+import { RoutineForm, RoutineRow, TaskForm, TaskRow } from '@/components/tasks/ui';
 
 type Open = (n: React.ReactNode) => void;
 type W = { open: Open; close: () => void };
@@ -163,11 +165,32 @@ function Ultimos({ open, close }: W) {
   );
 }
 
-function Tarefas() {
+function Tarefas({ open, close }: W) {
+  const { ready, missing, tasks } = useTasks();
+  const today = todayIso();
+  if (!ready) return <section className="card"><p className="empty">Carregando tarefas…</p></section>;
+  if (missing) return <section className="card"><div className="hd"><h2>Tarefas</h2></div><p className="mut" style={{ margin: 0 }}>Rode 0006_tasks.sql no Supabase para ativar.</p></section>;
+  const mine = tasks.filter((t) => t.due_date === today || (!t.done_at && t.due_date && t.due_date < today));
+  const done = mine.filter((t) => t.done_at).length;
   return (
-    <section className="card soon">
-      <div className="hd"><h2>Tarefas</h2><span className="tag">Em breve</span></div>
-      <p className="mut" style={{ margin: 0 }}>Listas do dia, rotina e lembretes, ligados ao calendário e às suas contas.</p>
+    <section className="card">
+      <div className="hd"><h2>Tarefas de hoje</h2><span className="mut">{done}/{mine.length}</span><LinkTag href="/app/tarefas">Abrir →</LinkTag></div>
+      {mine.length ? mine.slice(0, 6).map((t) => <TaskRow key={t.id} t={t} showDate={t.due_date !== today} onEdit={() => open(<TaskForm task={t} onClose={close} />)} />) : <p className="empty">Nenhuma tarefa para hoje.</p>}
+      <button className="ghost" onClick={() => open(<TaskForm date={today} onClose={close} />)}>+ Nova tarefa</button>
+    </section>
+  );
+}
+
+function Rotina({ open, close }: W) {
+  const { ready, missing, routineFor, isChecked } = useTasks();
+  const today = todayIso();
+  if (!ready || missing) return null as unknown as React.ReactElement;
+  const its = routineFor(today);
+  const n = its.filter((r) => isChecked(r.id, today)).length;
+  return (
+    <section className="card">
+      <div className="hd"><h2>Rotina de hoje</h2><span className="mut">{n}/{its.length}</span><LinkTag href="/app/tarefas/rotina">Abrir →</LinkTag></div>
+      {its.length ? its.map((r) => <RoutineRow key={r.id} r={r} date={today} onEdit={() => open(<RoutineForm item={r} onClose={close} />)} />) : <p className="empty">Nada na rotina de hoje.</p>}
     </section>
   );
 }
@@ -182,7 +205,8 @@ export const WIDGETS: { id: string; name: string; desc: string; area: 'Geral' | 
   { id: 'categorias', name: 'Valores por categoria', desc: 'Resultado de cada categoria no mês', area: 'Finanças', on: false, C: Categorias },
   { id: 'metas', name: 'Metas', desc: 'Progresso e botão para guardar', area: 'Finanças', on: true, C: Metas },
   { id: 'ultimos', name: 'Últimos lançamentos', desc: 'Os lançamentos mais recentes', area: 'Finanças', on: false, C: Ultimos },
-  { id: 'tarefas', name: 'Tarefas', desc: 'Em breve', area: 'Tarefas', on: true, C: Tarefas },
+  { id: 'tarefas', name: 'Tarefas de hoje', desc: 'Tarefas do dia e atrasadas, com check', area: 'Tarefas', on: true, C: Tarefas },
+  { id: 'rotina', name: 'Rotina de hoje', desc: 'Itens da rotina do dia, com check', area: 'Tarefas', on: true, C: Rotina },
 ];
 
 export type LayoutItem = { id: string; on: boolean };
