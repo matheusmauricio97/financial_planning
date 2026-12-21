@@ -5,7 +5,7 @@ import { useFin } from '@/components/finance/FinanceProvider';
 import { Loading } from '@/components/finance/ui';
 import { useDayAgenda } from '@/components/finance/useDayAgenda';
 import { useTasks } from '@/components/tasks/TasksProvider';
-import { FinDay, finSummary, dayLabel, listIcon, listProgress, ListSheet, ListForm, MissingTables, QuickAdd, RoutineForm, RoutineRow, TaskForm, TaskRow } from '@/components/tasks/ui';
+import { FinDay, finSummary, WD, dayLabel, listIcon, listProgress, ListSheet, ListForm, MissingTables, QuickAdd, RoutineForm, RoutineRow, TaskForm, TaskRow } from '@/components/tasks/ui';
 import { addDays, brl0, DIAS, hm, MESES, pDate, todayIso } from '@/lib/format';
 import type { RoutineItem, Task, TaskList } from '@/lib/types';
 
@@ -69,11 +69,33 @@ export default function Agenda() {
       </div>
       <div className="month w datenav">
         <button className="rb" onClick={() => setDate(addDays(date, mode === 'dia' ? -1 : -7))} aria-label="Anterior">‹</button>
-        <h2>{mode === 'dia' ? `${DIAS[d.getDay()].replace(/^./, (c) => c.toUpperCase())}, ${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}` : `${pDate(weekStart).getDate()} – ${pDate(addDays(weekStart, 6)).getDate()} ${MESES[pDate(addDays(weekStart, 6)).getMonth()].slice(0, 3)}`}</h2>
+        <label className="datepick" title="Escolher uma data">
+          <h2>{mode === 'dia' ? `${DIAS[d.getDay()].replace(/^./, (c) => c.toUpperCase())}, ${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}` : `${pDate(weekStart).getDate()} – ${pDate(addDays(weekStart, 6)).getDate()} ${MESES[pDate(addDays(weekStart, 6)).getMonth()].slice(0, 3)}`}</h2>
+          <span className="caretdn" aria-hidden="true">▾</span>
+          <input type="date" value={date} aria-label="Escolher data" onChange={(e) => e.target.value && setDate(e.target.value)}
+            onClick={(e) => { try { (e.currentTarget as HTMLInputElement & { showPicker?: () => void }).showPicker?.(); } catch {} }} />
+        </label>
         <button className="rb" onClick={() => setDate(addDays(date, mode === 'dia' ? 1 : 7))} aria-label="Próximo">›</button>
         {date !== today && <button className="tag" style={{ padding: '10px 14px' }} onClick={() => setDate(today)}>Hoje</button>}
         <button className="plus" onClick={() => setSheet(<TaskForm date={date} onClose={close} />)} aria-label="Nova tarefa">+</button>
       </div>
+
+      {mode === 'dia' && (
+        <div className="wstrip w" role="tablist" aria-label="Dias da semana">
+          {Array.from({ length: 7 }, (_, i) => {
+            const ds = addDays(weekStart, i), dd = pDate(ds);
+            const hasTask = tasks.some((t) => t.due_date === ds && !t.done_at) || routineFor(ds).some((r) => !isChecked(r.id, ds));
+            const f = finFor(ds), hasFin = f.bills.length + f.tx.length > 0;
+            return (
+              <button key={ds} role="tab" aria-selected={ds === date} className={`wsd ${ds === date ? 'sel' : ''} ${ds === today ? 'today' : ''}`} onClick={() => setDate(ds)}>
+                <span className="wk">{WD[dd.getDay()]}</span>
+                <span className="dn">{dd.getDate()}</span>
+                <span className="dots">{hasTask && <i style={{ background: '#6650d0' }} />}{hasFin && <i style={{ background: '#e0b13c' }} />}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {lists.length > 0 && (
         <div className="lcards w">

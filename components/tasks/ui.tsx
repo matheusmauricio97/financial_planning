@@ -432,19 +432,58 @@ export function FinDay({ bills, tx, date, compact }: { bills: BillView[]; tx: Tx
   if (!bills.length && !tx.length) return null;
   const s = finSummary(bills, tx);
   const past = date < todayIso();
+  const cats = groupByCategory(bills, tx);
+  const net = Math.round((s.inV - s.outV) * 100) / 100;
   return (
     <div className="finday">
       <div className="findayhd">
-        <b>Finanças do dia</b>
+        <b>Finanças do dia <span className={`netv ${net >= 0 ? 'pos' : 'neg'}`} style={{ marginLeft: 6 }}>{net > 0 ? '+ ' : net < 0 ? '− ' : ''}{brl0(Math.abs(net))}</span></b>
         <span className="mut">
           {s.inV > 0 && <span style={{ color: 'var(--green)' }}>{past ? 'entrou' : 'receber'} {brl0(s.inV)}</span>}
           {s.inV > 0 && s.outV > 0 && ' · '}
           {s.outV > 0 && <span>{past ? 'saiu' : 'pagar'} {brl0(s.outV)}</span>}
         </span>
       </div>
-      {bills.map((b) => <FinBillRow key={b.id} b={b} />)}
-      {(compact ? tx.slice(0, 3) : tx).map((t) => <FinTxRow key={t.id} t={t} />)}
-      {compact && tx.length > 3 && <p className="mut" style={{ fontSize: 14, margin: '6px 0 0' }}>+ {tx.length - 3} lançamentos em Finanças</p>}
+      {(compact ? cats.slice(0, 4) : cats).map((c) => <FinCatRow key={c.id || 'x'} c={c} past={past} />)}
+      {compact && cats.length > 4 && <p className="mut" style={{ fontSize: 14, margin: '6px 0 0' }}>+ {cats.length - 4} categorias no Relatório</p>}
     </div>
+  );
+}
+
+type CatDay = { id: string; inV: number; outV: number; n: number; bills: number; pending: number };
+
+/** Agrupa contas e lançamentos do dia por categoria. */
+function groupByCategory(bills: BillView[], tx: Tx[]): CatDay[] {
+  const m = new Map<string, CatDay>();
+  const g = (id: string | null) => {
+    const k = id ?? '';
+    if (!m.has(k)) m.set(k, { id: k, inV: 0, outV: 0, n: 0, bills: 0, pending: 0 });
+    return m.get(k)!;
+  };
+  bills.forEach((b) => { const c = g(b.category_id); c.outV += b.isPaid ? b.paidAmount : b.amount; c.n++; c.bills++; if (!b.isPaid) c.pending++; });
+  tx.forEach((t) => { const c = g(t.category_id); if (t.type === 'in') c.inV += t.amount; else c.outV += t.amount; c.n++; });
+  return [...m.values()].sort((a, b) => b.inV + b.outV - a.inV - a.outV);
+}
+
+function FinCatRow({ c, past }: { c: CatDay; past: boolean }) {
+  const { catOf } = useFin();
+  const router = useRouter();
+  const cat = catOf(c.id || null);
+  const net = Math.round((c.inV - c.outV) * 100) / 100;
+  const detail = [
+    c.inV > 0 && c.outV > 0 ? `${past ? 'entrou' : 'receber'} ${brl0(c.inV)} · ${past ? 'saiu' : 'pagar'} ${brl0(c.outV)}` : '',
+    `${c.n} ${c.n === 1 ? 'lançamento' : 'lançamentos'}`,
+    c.pending ? `${c.pending} ${c.pending === 1 ? 'conta a pagar' : 'contas a pagar'}` : '',
+  ].filter(Boolean).join(' · ');
+  return (
+    <button className="li fin" onClick={() => router.push('/app/financas/relatorio')}>
+      <span className="dot" style={{ background: cat.color }} />
+      <span className="t">
+        <div>{cat.name}</div>
+        <div><span>{detail}</span></div>
+      </span>
+      <span className={`netv ${net >= 0 ? 'pos' : 'neg'}`}>{net > 0 ? '+ ' : net < 0 ? '− ' : ''}{brl0(Math.abs(net))}</span>
+      <span className="more" aria-hidden="true">›</span>
+    </button>
   );
 }

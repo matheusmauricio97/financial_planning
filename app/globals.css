@@ -159,6 +159,19 @@ h1,h2,h3{margin:0;line-height:1.08;font-weight:700}
 .finic.in{background:light-dark(#e3f5d6,#1d2e14);color:var(--green)}.finic.out{background:light-dark(#f8e1df,#331a19);color:light-dark(#9b2c25,#f0a49e)}
 .li.fin.done .finic{opacity:.6}
 .finswitch{margin-top:12px;padding:8px 12px;font-size:13px}
+.datepick{position:relative;flex:1;display:flex;justify-content:center;align-items:center;gap:6px;cursor:pointer;min-height:48px;border-radius:16px}
+.datepick:hover{background:var(--card)}
+.datepick h2{flex:none!important}
+.datepick .caretdn{color:var(--mut);font-size:14px}
+.datepick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0}
+.wstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wsd{display:grid;justify-items:center;gap:3px;padding:8px 0 6px;border-radius:16px;background:var(--card);min-height:66px}
+.wsd .wk{font-size:12px;color:var(--mut)}
+.wsd .dn{font-weight:700;font-size:17px;width:30px;height:30px;display:grid;place-items:center;border-radius:50%}
+.wsd.today .dn{background:var(--lime);color:#111}
+.wsd.sel{background:var(--btn);color:var(--btnInk)}.wsd.sel .wk{color:inherit;opacity:.7}
+.wsd .dots{display:flex;gap:3px;min-height:6px}.wsd .dots i{width:6px;height:6px;border-radius:50%;display:block}
+.netv{font-weight:700;white-space:nowrap}.netv.pos{color:var(--green)}.netv.neg{color:light-dark(#9b2c25,#f0a49e)}
 .loading{display:grid;place-items:center;min-height:40vh;color:var(--mut)}
 
 /* ---------- forms / sheet ---------- */
