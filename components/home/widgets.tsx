@@ -41,7 +41,7 @@ function Sobra({ open, close }: W) {
       <div className="mut" style={{ marginTop: 6 }}>Entrou {brl0(S.ti)} · saiu {brl0(S.to + S.tb)}</div>
       <div className="row" style={{ gap: 10, marginTop: 16 }}>
         <button className="go" style={{ margin: 0 }} onClick={() => open(<TxForm preset={{ type: 'out' }} onClose={close} />)}>− Gasto</button>
-        <button className="go lime" style={{ margin: 0 }} onClick={() => open(<TxForm preset={{ type: 'in' }} onClose={close} />)}>+ Receita</button>
+        <button className="go lime" style={{ margin: 0 }} onClick={() => open(<TxForm preset={{ type: 'in' }} onClose={close} />)}>+ Ganho</button>
       </div>
     </section>
   );
@@ -201,7 +201,7 @@ function Rotina({ open, close }: W) {
 /** Catálogo de blocos da tela Hoje (a ordem aqui é a padrão). */
 export const WIDGETS: { id: string; name: string; desc: string; area: 'Geral' | 'Finanças' | 'Calendário' | 'Tarefas'; on: boolean; C: (p: W) => React.ReactElement }[] = [
   { id: 'dia', name: 'Dia de hoje', desc: 'Saudação, dia da semana e data', area: 'Geral', on: true, C: Dia },
-  { id: 'sobra', name: 'Sobra do mês', desc: 'Quanto sobra, com botões de gasto e receita', area: 'Finanças', on: true, C: Sobra },
+  { id: 'sobra', name: 'Sobra do mês', desc: 'Quanto sobra, com botões de gasto e ganho', area: 'Finanças', on: true, C: Sobra },
   { id: 'agenda', name: 'Agenda de hoje', desc: 'Contas que vencem e lançamentos do dia', area: 'Calendário', on: true, C: Agenda },
   { id: 'semana', name: 'Esta semana', desc: 'Mini calendário com o que tem em cada dia', area: 'Calendário', on: false, C: Semana },
   { id: 'contas', name: 'Próximas contas', desc: 'Contas a pagar, com check', area: 'Finanças', on: true, C: Contas },

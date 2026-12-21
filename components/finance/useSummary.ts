@@ -5,7 +5,7 @@ import type { BillView } from './ui';
 
 export type Breakdown = { id: string; total: number; subs: { name: string; total: number }[]; noSub: number }[];
 
-/** Totais do mês selecionado: receitas, gastos, contas, por categoria/subcategoria e por pessoa. */
+/** Totais do mês selecionado: ganhos, gastos, contas, por categoria/subcategoria e por pessoa. */
 export function useSummary() {
   const { tx, bills, payments, people, subOf, goals, month } = useFin();
   return useMemo(() => {

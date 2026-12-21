@@ -102,7 +102,7 @@ export default function Mais() {
 
       <section className="card">
         <div className="hd"><h2>Categorias</h2><button className="plus" onClick={() => setSheet(<CategoryForm onClose={close} />)} aria-label="Nova categoria">+</button></div>
-        <p className="mut" style={{ marginTop: 0 }}>Valem para receitas e gastos. Toque para editar nome, cor e subcategorias.</p>
+        <p className="mut" style={{ marginTop: 0 }}>Valem para ganhos e gastos. Toque para editar nome, cor e subcategorias.</p>
         {cats.map((c) => {
           const s = subs.filter((x) => x.category_id === c.id);
           return (

@@ -24,7 +24,7 @@ export default function FinancasResumo() {
   const base = Math.max(S.ti, spent) || 1;
   const pend = S.billViews.filter((b) => !b.isPaid).slice(0, 3);
 
-  // Valores por categoria (receita e gasto lado a lado)
+  // Valores por categoria (ganho e gasto lado a lado)
   const byCat = new Map<string, { i: number; o: number }>();
   S.outCats.forEach((r) => byCat.set(r.id, { i: 0, o: r.total }));
   S.inCats.forEach((r) => byCat.set(r.id, { o: byCat.get(r.id)?.o ?? 0, i: r.total }));
@@ -37,7 +37,7 @@ export default function FinancasResumo() {
         <div className="mut">{hi}{myName ? `, ${myName}` : ''} · {MESES[month.m]} de {month.y}</div>
         <div className="mut" style={{ marginTop: 14 }}>Sobra neste mês</div>
         <div className="big" style={S.left < 0 ? { color: 'var(--red)' } : undefined}>{brl(S.left)}</div>
-        <div className="mut" style={{ marginTop: 6 }}>Receita {brl0(S.ti)} − gasto {brl(spent)}</div>
+        <div className="mut" style={{ marginTop: 6 }}>Ganhos {brl0(S.ti)} − gastos {brl(spent)}</div>
         <div className="tiles">
           {S.perPerson.map(({ p, in: v }) => <div className="tile" key={p.id}><span>{p.name} ganhou</span><b>{brl0(v)}</b></div>)}
           <div className="tile"><span>Contas</span><b>{brl0(S.tb)}</b></div>

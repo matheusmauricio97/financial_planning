@@ -64,7 +64,7 @@ function CategoryPicker({ value, onChange, type }: { value: Pick; onChange: (p: 
       {adding === 'cat' && addRow('Nome da nova categoria')}
       {value.catId && (cat.is_goals ? (
         <>
-          <div className="fld"><span>Qual meta? {type === 'in' ? '(receita = tirar da meta)' : type === 'out' ? '(gasto = guardar na meta)' : ''}</span></div>
+          <div className="fld"><span>Qual meta? {type === 'in' ? '(ganho = tirar da meta)' : type === 'out' ? '(gasto = guardar na meta)' : ''}</span></div>
           <div className="chips">
             {goals.length ? goals.map((g) => (
               <button type="button" key={g.id} className={g.id === value.goalId ? 'on' : ''} onClick={() => onChange({ ...value, subId: null, goalId: g.id })}>{g.name}</button>
@@ -90,7 +90,7 @@ function CategoryPicker({ value, onChange, type }: { value: Pick; onChange: (p: 
 const defaultCat = (cats: Category[], name: string) => cats.find((c) => c.name === name)?.id ?? cats[0]?.id ?? null;
 
 /* ------------------------------------------------------------------ */
-/* Lançamento (receita/gasto), com parcelado e todo mês                */
+/* Lançamento (ganho/gasto), com parcelado e todo mês                  */
 /* ------------------------------------------------------------------ */
 export type TxPreset = { type?: TxType; toGoal?: string | 'first' };
 
@@ -121,7 +121,7 @@ export function TxForm({ tx, preset, onClose }: { tx?: Tx; preset?: TxPreset; on
   const [busy, setBusy] = useState(false);
 
   const isGoal = catOf(pick.catId).is_goals;
-  const title = isNew ? (isGoal ? (type === 'in' ? 'Tirar da meta' : 'Guardar na meta') : type === 'in' ? 'Nova receita' : 'Novo gasto') : 'Editar lançamento';
+  const title = isNew ? (isGoal ? (type === 'in' ? 'Tirar da meta' : 'Guardar na meta') : type === 'in' ? 'Novo ganho' : 'Novo gasto') : 'Editar lançamento';
   const amt = parseMoney(amount);
   const N = Math.round(Number(repN)) || 0;
   const parcel = rep === 'p' && repTotal ? amt / Math.max(N, 1) : amt;
@@ -200,7 +200,7 @@ export function TxForm({ tx, preset, onClose }: { tx?: Tx; preset?: TxPreset; on
         {err && <div className="err" role="alert">{err}</div>}
         <div className="seg" style={{ marginBottom: 14 }}>
           <button type="button" className={type === 'out' ? 'on' : ''} onClick={() => setType('out')}>Gasto</button>
-          <button type="button" className={type === 'in' ? 'on' : ''} onClick={() => setType('in')}>Receita</button>
+          <button type="button" className={type === 'in' ? 'on' : ''} onClick={() => setType('in')}>Ganho</button>
         </div>
         <div className="two">
           <label className="fld"><span>{rep === 'p' ? (repTotal ? 'Valor total (R$)' : 'Valor da parcela (R$)') : rep === 'm' ? 'Valor por mês (R$)' : 'Valor (R$)'}</span>

@@ -157,7 +157,7 @@ export default function Relatorio() {
       </div>
 
       <div className="tiles w" style={{ margin: 0 }}>
-        <div className="tile"><span>Receitas</span><b style={{ color: 'var(--green)' }}>{brl0(totIn)}</b></div>
+        <div className="tile"><span>Ganhos</span><b style={{ color: 'var(--green)' }}>{brl0(totIn)}</b></div>
         <div className="tile"><span>Gastos</span><b>{brl0(totOut)}</b></div>
         <div className="tile"><span>Saldo</span><b style={totIn - totOut < 0 ? { color: 'var(--red)' } : undefined}>{brl0(totIn - totOut)}</b></div>
         <div className="tile"><span>Categorias</span><b>{groups.length}</b></div>
@@ -166,7 +166,7 @@ export default function Relatorio() {
       <section className="card w">
         <div className="hd"><h2>Por categoria</h2></div>
         <div className="chips">
-          {([['all', 'Tudo'], ['in', 'Receitas'], ['out', 'Gastos']] as const).map(([k, l]) => (
+          {([['all', 'Tudo'], ['in', 'Ganhos'], ['out', 'Gastos']] as const).map(([k, l]) => (
             <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}</button>
           ))}
         </div>
@@ -203,7 +203,7 @@ export default function Relatorio() {
           <h2 style={{ marginBottom: 4 }}>{catOf(detail.cat || null).name} › {det.name}</h2>
           <p className="mut" style={{ marginTop: 0 }}>{period === 'mes' ? `${cap(MESES[month.m])} ${month.y}` : year}</p>
           <div className="tiles" style={{ marginTop: 0, gridTemplateColumns: 'repeat(3,minmax(0,1fr))' }}>
-            <div className="tile"><span>Receitas</span><b style={{ color: 'var(--green)' }}>{brl0(det.in)}</b></div>
+            <div className="tile"><span>Ganhos</span><b style={{ color: 'var(--green)' }}>{brl0(det.in)}</b></div>
             <div className="tile"><span>Gastos</span><b>{brl0(det.out)}</b></div>
             <div className="tile"><span>Saldo</span><b>{brl0(det.in - det.out)}</b></div>
           </div>

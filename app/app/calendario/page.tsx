@@ -58,7 +58,7 @@ export default function Calendario() {
           <span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: '#4f8bdc' }} />Conta a pagar</span>
           <span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: 'var(--red)' }} />Atrasada</span>
           <span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: '#8aab7b' }} />Paga</span>
-          <span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: 'var(--green)' }} />Receita</span>
+          <span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: 'var(--green)' }} />Ganho</span>
           <span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: '#e0b13c' }} />Gasto</span>
           <span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: '#6650d0' }} />Tarefa</span>
         </div>

@@ -5,9 +5,9 @@ import { supabaseServer } from '@/lib/supabase/server';
 import './landing.css';
 
 const FEATS = [
-  ['R$', 'Sobra do mês na hora', 'Receitas, gastos e contas num só lugar. Você vê quanto sobra antes do mês acabar.'],
+  ['R$', 'Sobra do mês na hora', 'Ganhos, gastos e contas num só lugar. Você vê quanto sobra antes do mês acabar.'],
   ['✓', 'Contas fixas com check', 'Aluguel, luz, internet: cadastre uma vez, marque como paga todo mês e veja o que está atrasado.'],
-  ['%', 'Parcelado e todo mês', 'Compras parceladas e receitas recorrentes já aparecem nos meses seguintes.'],
+  ['%', 'Parcelado e todo mês', 'Compras parceladas e ganhos recorrentes já aparecem nos meses seguintes.'],
   ['◎', 'Metas que andam sozinhas', 'Cada meta vira uma categoria. Guardou dinheiro? A meta sobe automaticamente.'],
   ['≡', 'Categorias do seu jeito', 'Crie categorias e subcategorias e veja para onde o dinheiro foi — e de onde veio.'],
   ['⇄', 'Celular e computador', 'Tudo sincronizado. Instale na tela inicial do celular como um app.'],
@@ -34,7 +34,7 @@ export default async function Home() {
       <section className="hero">
         <div>
           <h1>Seu dinheiro organizado, sozinho ou a dois.</h1>
-          <p className="lead">Lance receitas e gastos em segundos, acompanhe as contas do mês e veja suas metas crescerem.</p>
+          <p className="lead">Lance ganhos e gastos em segundos, acompanhe as contas do mês e veja suas metas crescerem.</p>
           <div className="ctas">
             <Link href={cta.href} className="btn lime">{cta.label}</Link>
             <a href="#preco" className="btn soft">Ver preço</a>
@@ -46,12 +46,12 @@ export default async function Home() {
             <div className="c">
               <div className="k">Sobra neste mês</div>
               <div className="n">R$ 3.750</div>
-              <div className="k">Receita R$ 9.914 − gasto R$ 6.164</div>
+              <div className="k">Ganhos R$ 9.914 − gastos R$ 6.164</div>
               <div className="b"><i style={{ flex: 27, background: '#4f8bdc' }} /><i style={{ flex: 26, background: '#6aae5a' }} /><i style={{ flex: 16, background: '#4a9e98' }} /><i style={{ flex: 11, background: '#d9534f' }} /><i style={{ flex: 8, background: '#dd7330' }} /><i style={{ flex: 12, background: '#dcdcd8' }} /></div>
             </div>
             <div className="c">
               <b style={{ fontSize: 16 }}>Valores por categoria</b>
-              <div className="r" style={{ marginTop: 6 }}><span>Trabalho</span><span className="p" style={{ background: '#e3f5d6', color: '#2f6b20' }}>Receita + R$ 9.700</span></div>
+              <div className="r" style={{ marginTop: 6 }}><span>Trabalho</span><span className="p" style={{ background: '#e3f5d6', color: '#2f6b20' }}>Ganhos + R$ 9.700</span></div>
               <div className="r"><span>Moradia</span><span className="p" style={{ background: '#f8e1df', color: '#9b2c25' }}>Gasto − R$ 1.685</span></div>
               <div className="r"><span>Metas</span><span className="p" style={{ background: '#f8e1df', color: '#9b2c25' }}>Guardado − R$ 300</span></div>
             </div>
@@ -103,7 +103,7 @@ export default async function Home() {
       <section className="wrap faq">
         <h2>Perguntas frequentes</h2>
         <details><summary>Meus dados ficam seguros?</summary><p>Seus dados ficam em um banco de dados na nuvem, com conexão criptografada e regras que impedem qualquer outra conta de acessá-los. Você pode exportar ou excluir tudo quando quiser.</p></details>
-        <details><summary>Preciso conectar minha conta do banco?</summary><p>Não. Você lança receitas e gastos manualmente, do seu jeito. Não pedimos senha de banco.</p></details>
+        <details><summary>Preciso conectar minha conta do banco?</summary><p>Não. Você lança ganhos e gastos manualmente, do seu jeito. Não pedimos senha de banco.</p></details>
         <details><summary>Funciona no iPhone e no Android?</summary><p>Sim. Abra o site no navegador e use “Adicionar à Tela de Início” para usar como um app.</p></details>
         <details><summary>O que acontece quando o teste grátis acaba?</summary><p>Você escolhe se quer assinar. Seus dados continuam guardados.</p></details>
       </section>

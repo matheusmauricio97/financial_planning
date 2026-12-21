@@ -10,7 +10,7 @@ export default function Page() {
       <h2>1. Dados que coletamos</h2>
       <ul>
         <li>Cadastro: nome e e-mail.</li>
-        <li>Dados que você registra: receitas, gastos, contas, categorias, metas e nomes de pessoas da casa.</li>
+        <li>Dados que você registra: ganhos, gastos, contas, categorias, metas e nomes de pessoas da casa.</li>
         <li>Dados técnicos: data de acesso e informações do navegador, para segurança.</li>
         <li>Pagamento: processado pelo [provedor de pagamento]; não armazenamos dados completos de cartão.</li>
       </ul>
