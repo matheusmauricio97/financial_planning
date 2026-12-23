@@ -40,7 +40,7 @@ function Sobra({ open, close }: W) {
       <div className="big" style={S.left < 0 ? { color: 'var(--red)' } : undefined}>{brl(S.left)}</div>
       <div className="mut" style={{ marginTop: 6 }}>Entrou {brl0(S.ti)} · saiu {brl0(S.to + S.tb)}</div>
       <div className="row" style={{ gap: 10, marginTop: 16 }}>
-        <button className="go" style={{ margin: 0 }} onClick={() => open(<TxForm preset={{ type: 'out' }} onClose={close} />)}>− Gasto</button>
+        <button className="go alt" style={{ margin: 0 }} onClick={() => open(<TxForm preset={{ type: 'out' }} onClose={close} />)}>− Gasto</button>
         <button className="go lime" style={{ margin: 0 }} onClick={() => open(<TxForm preset={{ type: 'in' }} onClose={close} />)}>+ Ganho</button>
       </div>
     </section>

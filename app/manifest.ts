@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Organize ganhos, gastos, contas e metas — sozinho ou a dois.',
     start_url: '/app',
     display: 'standalone',
-    background_color: '#e9e9e7',
-    theme_color: '#111111',
+    background_color: '#f5f5f7',
+    theme_color: '#f5f5f7',
     lang: 'pt-BR',
     icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }],
   };

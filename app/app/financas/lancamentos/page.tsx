@@ -29,7 +29,7 @@ export default function Lancamentos() {
         <div className="tile"><span>Lançamentos</span><b>{tx.length}</b></div>
       </div>
       <div className="row w" style={{ gap: 10 }}>
-        <button className="go" style={{ margin: 0 }} onClick={() => open({ type: 'out' })}>− Gasto</button>
+        <button className="go alt" style={{ margin: 0 }} onClick={() => open({ type: 'out' })}>− Gasto</button>
         <button className="go lime" style={{ margin: 0 }} onClick={() => open({ type: 'in' })}>+ Ganho</button>
       </div>
       {goals.length > 0 && <button className="ghost w" style={{ margin: 0, border: '1.5px solid var(--line)' }} onClick={() => open({ type: 'out', toGoal: 'first' })}>◎ Guardar dinheiro numa meta</button>}
