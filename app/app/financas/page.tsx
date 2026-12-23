@@ -126,11 +126,14 @@ export default function FinancasResumo() {
         <div className="hd"><h2>Para onde foi</h2><Link href="/app/financas/relatorio" className="tag">Categorias ›</Link></div>
         {P.cats.length ? P.cats.map(([id, v]) => {
           const c = catOf(id || null);
+          // mesmo valor de "Valores por categoria": o que entrou menos o que saiu na categoria
+          const inc = P.inc.filter((t) => (t.category_id ?? '') === id).reduce((x, t) => x + t.amount, 0);
+          const net = Math.round((inc - v) * 100) / 100;
           return (
             <div className="hbar" key={id || 'x'}>
               <span className="row" style={{ gap: 8 }}><span className="dot" style={{ background: c.color }} />{c.name}</span>
               <span className="htrack" style={{ background: c.color + '26' }}><i style={{ width: `${(v / (P.cats[0][1] || 1)) * 100}%`, background: c.color }} /></span>
-              <b>{brl0(v)}</b>
+              <span className={`netv ${net > 0 ? 'pos' : net < 0 ? 'neg' : ''}`}>{net > 0 ? '+ ' : net < 0 ? '− ' : ''}{brl0(Math.abs(net))}</span>
             </div>
           );
         }) : <p className="empty">Nenhum gasto {period}.</p>}

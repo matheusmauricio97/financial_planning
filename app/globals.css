@@ -422,7 +422,7 @@ body{background:radial-gradient(55% 45% at 0% 0%,light-dark(rgba(150,200,110,.22
 
 /* "Para onde foi": barras horizontais por categoria */
 .hbar{display:grid;grid-template-columns:minmax(110px,190px) minmax(0,1fr) auto;align-items:center;gap:14px;padding:9px 0;font-size:16px}
-.hbar b{font-weight:600;white-space:nowrap;text-align:right;min-width:84px}
+.hbar b,.hbar .netv{font-weight:600;white-space:nowrap;text-align:right;min-width:84px}
 .htrack{display:block;height:10px;border-radius:9999px;overflow:hidden}
 .htrack i{display:block;height:100%;border-radius:9999px}
 @media (max-width:600px){.hbar{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.hbar .htrack{grid-column:1/-1;grid-row:2}}
