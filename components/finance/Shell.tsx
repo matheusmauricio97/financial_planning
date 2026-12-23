@@ -47,6 +47,26 @@ const TASKS: NavItem[] = [
   { href: '/app/tarefas/listas', label: 'Listas', title: 'Listas', d: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01' },
 ];
 
+/** Alterna claro/escuro (guardado no aparelho). */
+function ThemeButton() {
+  const [dark, setDark] = useState<boolean | null>(null);
+  useEffect(() => {
+    const t = document.documentElement.dataset.theme;
+    setDark(t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+  }, []);
+  const flip = () => {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.dataset.theme = next ? 'dark' : 'light';
+    try { localStorage.setItem('theme', next ? 'dark' : 'light'); } catch {}
+  };
+  return (
+    <button className="tbicon" onClick={flip} aria-label={dark ? 'Usar tema claro' : 'Usar tema escuro'} title={dark ? 'Tema claro' : 'Tema escuro'}>
+      <Icon d={dark ? 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' : 'M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z'} />
+    </button>
+  );
+}
+
 const isOn = (n: NavItem, path: string) => (n.exact ? path === n.href : path === n.href || path.startsWith(n.href + '/'));
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
@@ -89,6 +109,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <span className="sp" />Ver planos ›
           </Link>
         )}
+        {SUB && (
+          <div className="subtabs w" aria-label={`Abas de ${inFin ? 'Finanças' : 'Tarefas'}`}>
+            {SUB.map((n) => <Link key={n.href} href={n.href} onClick={go(n.href)} className={isOn(n, path) ? 'on' : ''}><Icon d={n.d} />{n.label}</Link>)}
+          </div>
+        )}
         {fatal ? <div className="card w"><div className="err">{fatal}</div><form action="/auth/sair" method="post"><button className="ghost">Sair</button></form></div> : children}
       </main>
 
@@ -110,27 +135,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
         )}
       </nav>
 
-      {/* Computador: menu lateral com Finanças aberto quando você está nela */}
+      {/* Computador: barra no topo */}
       <nav className="nav navdesk" aria-label="Navegação">
-        <Link href="/app" className="brand"><Logo /><b>Organizando<br />suas finanças</b></Link>
-        {MAIN.map((n) => (
-          <div key={n.href} className="navgroup">
-            <Link href={n.href} onClick={go(n.href)} className={mainTab?.href === n.href && !(SUB && n.href === subRoot && finTab?.href !== subRoot) ? 'on' : mainTab?.href === n.href ? 'parent' : ''}>
-              <Icon d={n.d} />{n.label}
-              {(n.href === '/app/financas' || n.href === '/app/tarefas') && <span className="caret">{SUB && n.href === subRoot ? '⌄' : '›'}</span>}
-            </Link>
-            {SUB && n.href === subRoot && (
-              <div className="subnav">
-                {SUB.slice(1).map((f) => (
-                  <Link key={f.href} href={f.href} onClick={go(f.href)} className={isOn(f, path) ? 'on' : ''}><Icon d={f.d} />{f.label}</Link>
-                ))}
-              </div>
-            )}
-          </div>
-        ))}
-        {isAdmin && (
-          <Link href="/app/admin" className={`adminlink ${path.startsWith('/app/admin') ? 'on' : ''}`}><Icon d={ICON.shield} />Admin</Link>
-        )}
+        <Link href="/app" className="tblogo" aria-label="Início"><Logo size={48} /></Link>
+        <div className="tbpill">
+          {MAIN.map((n) => (
+            <Link key={n.href} href={n.href} onClick={go(n.href)} className={mainTab?.href === n.href ? 'on' : ''} aria-current={mainTab?.href === n.href ? 'page' : undefined}>{n.label}</Link>
+          ))}
+        </div>
+        <div className="tbright">
+          {isAdmin && <Link href="/app/admin" className="tbicon" aria-label="Administração" title="Administração"><Icon d={ICON.shield} /></Link>}
+          <ThemeButton />
+          <Link className="av" href="/app/mais" aria-label="Sua conta">{(meName || '?').charAt(0).toUpperCase()}</Link>
+        </div>
       </nav>
     </>
   );

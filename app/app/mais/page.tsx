@@ -85,6 +85,7 @@ export default function Mais() {
             : 'Ex.: se seu salário cai no dia 25, escolha “a partir do dia 25” para já planejar o mês seguinte.'}
           {' '}A agenda de hoje continua mostrando o dia de hoje.
         </p>
+        <ThemeSelect />
       </section>
 
       <section className="card">
@@ -155,5 +156,25 @@ export default function Mais() {
       <p className="note w"><Link href="/termos">Termos de uso</Link> · <Link href="/privacidade">Política de privacidade</Link></p>
       {sheet}
     </>
+  );
+}
+
+function ThemeSelect() {
+  const [t, setT] = useState('auto');
+  useEffect(() => { try { setT(localStorage.getItem('theme') ?? 'auto'); } catch {} }, []);
+  const change = (v: string) => {
+    setT(v);
+    try {
+      if (v === 'auto') { localStorage.removeItem('theme'); delete document.documentElement.dataset.theme; }
+      else { localStorage.setItem('theme', v); document.documentElement.dataset.theme = v; }
+    } catch {}
+  };
+  return (
+    <label className="fld" style={{ marginTop: 14 }}><span>Tema</span>
+      <select value={t} onChange={(e) => change(e.target.value)}>
+        <option value="auto">Automático (igual ao aparelho)</option>
+        <option value="dark">Escuro</option>
+        <option value="light">Claro</option>
+      </select></label>
   );
 }
