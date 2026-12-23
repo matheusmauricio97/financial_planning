@@ -6,14 +6,14 @@ import { useHomeLayout } from '@/components/home/useHomeLayout';
 import { DEFAULT_LAYOUT, WIDGETS, type LayoutItem } from '@/components/home/widgets';
 
 export default function Hoje() {
-  const { ready, month, setMonth } = useFin();
+  const { ready, month, setMonth, homeMonth, startDay } = useFin();
   const { layout, save, cloud } = useHomeLayout();
   const [sheet, setSheet] = useState<React.ReactNode>(null);
   const [editing, setEditing] = useState(false);
-  const now = new Date();
-  // "Hoje" sempre olha para o mês atual
-  useEffect(() => { setMonth(now.getFullYear(), now.getMonth()); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!ready || month.m !== now.getMonth() || month.y !== now.getFullYear()) return <Loading />;
+  // "Hoje" abre no mês da preferência (mês atual, ou o seguinte a partir do dia escolhido)
+  const home = homeMonth();
+  useEffect(() => { setMonth(home.y, home.m); }, [startDay]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!ready || month.m !== home.m || month.y !== home.y) return <Loading />;
 
   const close = () => setSheet(null);
   const visible = layout.filter((l) => l.on);

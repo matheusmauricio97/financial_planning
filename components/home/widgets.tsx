@@ -4,7 +4,7 @@ import { useFin } from '@/components/finance/FinanceProvider';
 import { BillForm, TxForm } from '@/components/finance/forms';
 import { BillRow, Ring, TxRow } from '@/components/finance/ui';
 import { useBillToggle } from '@/components/finance/useBillToggle';
-import { useDayAgenda } from '@/components/finance/useDayAgenda';
+import { useDayAgenda, useTodayAgenda } from '@/components/finance/useDayAgenda';
 import { brl, brl0, MESES, pad, todayIso } from '@/lib/format';
 import { useTasks } from '@/components/tasks/TasksProvider';
 import { FinDay, RoutineForm, RoutineRow, TaskForm, TaskRow } from '@/components/tasks/ui';
@@ -48,8 +48,9 @@ function Sobra({ open, close }: W) {
 }
 
 function Agenda({ open, close }: W) {
-  const { month } = useFin();
-  const { days, todayKey, S } = useDayAgenda();
+  const now0 = new Date();
+  const month = { y: now0.getFullYear(), m: now0.getMonth() };
+  const { days, todayKey, S } = useTodayAgenda();
   const toggle = useBillToggle();
   const now = new Date();
   const today = days.get(todayKey);
@@ -68,7 +69,7 @@ function Agenda({ open, close }: W) {
 }
 
 function Semana() {
-  const { days, todayKey } = useDayAgenda();
+  const { days, todayKey } = useTodayAgenda();
   const now = new Date();
   const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
   const list = Array.from({ length: 7 }, (_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
@@ -167,8 +168,7 @@ function Ultimos({ open, close }: W) {
 
 function Tarefas({ open, close }: W) {
   const { ready, missing, tasks } = useTasks();
-  const { tx } = useFin();
-  const { days } = useDayAgenda();
+  const { days } = useTodayAgenda();
   const today = todayIso();
   if (!ready) return <section className="card"><p className="empty">Carregando tarefas…</p></section>;
   if (missing) return <section className="card"><div className="hd"><h2>Tarefas</h2></div><p className="mut" style={{ margin: 0 }}>Rode 0006_tasks.sql no Supabase para ativar.</p></section>;
@@ -177,7 +177,7 @@ function Tarefas({ open, close }: W) {
   return (
     <section className="card">
       <div className="hd"><h2>Tarefas de hoje</h2><span className="mut">{done}/{mine.length}</span><LinkTag href="/app/tarefas">Abrir →</LinkTag></div>
-      <FinDay bills={days.get(today)?.bills ?? []} tx={tx.filter((t) => t.date === today)} date={today} compact />
+      <FinDay bills={days.get(today)?.bills ?? []} tx={days.get(today)?.tx ?? []} date={today} compact />
       {mine.length ? mine.slice(0, 6).map((t) => <TaskRow key={t.id} t={t} showDate={t.due_date !== today} onEdit={() => open(<TaskForm task={t} onClose={close} />)} />) : <p className="empty">Nenhuma tarefa para hoje.</p>}
       <button className="ghost" onClick={() => open(<TaskForm date={today} onClose={close} />)}>+ Nova tarefa</button>
     </section>

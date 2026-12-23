@@ -82,7 +82,7 @@ export function TxRow({ t, onClick }: { t: Tx; onClick: () => void }) {
   );
 }
 
-export type BillView = Bill & { isPaid: boolean; paidAmount: number };
+export type BillView = Bill & { isPaid: boolean; paidAmount: number; month: string };
 
 export function BillRow({ b, onToggle, onEdit }: { b: BillView; onToggle: () => void; onEdit: () => void }) {
   const { catOf, personOf, month } = useFin();

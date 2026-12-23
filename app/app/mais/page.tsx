@@ -2,12 +2,13 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { CategoryForm } from '@/components/finance/forms';
-import { friendlyDbError, useFin } from '@/components/finance/FinanceProvider';
+import { effectiveMonth, friendlyDbError, useFin } from '@/components/finance/FinanceProvider';
+import { MESES } from '@/lib/format';
 import { Loading } from '@/components/finance/ui';
 import type { Invite } from '@/lib/types';
 
 export default function Mais() {
-  const { ready, sb, household, isOwner, isAdmin, people, cats, subs, me, run, toast } = useFin();
+  const { ready, sb, household, isOwner, isAdmin, people, cats, subs, me, run, toast, startDay, saveStartDay } = useFin();
   const [sheet, setSheet] = useState<React.ReactNode>(null);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [email, setEmail] = useState('');
@@ -71,6 +72,21 @@ export default function Mais() {
 
   return (
     <>
+      <section className="card">
+        <div className="hd"><h2>Preferências</h2></div>
+        <label className="fld"><span>Mês que aparece ao abrir o app</span>
+          <select value={startDay} onChange={(e) => saveStartDay(Number(e.target.value))}>
+            <option value={1}>Sempre o mês atual</option>
+            {Array.from({ length: 30 }, (_, i) => i + 2).map((d) => <option key={d} value={d}>Mês seguinte a partir do dia {d}</option>)}
+          </select></label>
+        <p className="mut" style={{ fontSize: 14, margin: 0 }}>
+          {startDay > 1
+            ? `Do dia ${startDay} até o fim do mês, o app já abre no mês seguinte. Hoje (${new Date().getDate()}/${String(new Date().getMonth() + 1).padStart(2, '0')}) ele abre em ${MESES[effectiveMonth(startDay).m]}.`
+            : 'Ex.: se seu salário cai no dia 25, escolha “a partir do dia 25” para já planejar o mês seguinte.'}
+          {' '}A agenda de hoje continua mostrando o dia de hoje.
+        </p>
+      </section>
+
       <section className="card">
         <div className="hd"><h2>Pessoas</h2></div>
         <p className="mut" style={{ marginTop: 0 }}>Quem aparece no campo “Quem” dos lançamentos.</p>

@@ -21,6 +21,7 @@ Organizador financeiro pessoal e para casais, com cadastro, banco de dados na nu
    Depois rode [`0004_admin_dashboard.sql`](supabase/migrations/0004_admin_dashboard.sql), que liga o painel de administração (clientes, pagamentos e números do site).
    Por fim, rode [`0005_home_layout.sql`](supabase/migrations/0005_home_layout.sql): ele salva na conta como cada pessoa personalizou a tela Hoje.
    E rode [`0006_tasks.sql`](supabase/migrations/0006_tasks.sql), que cria Tarefas (agenda, rotina e listas).
+   E [`0007_month_start_day.sql`](supabase/migrations/0007_month_start_day.sql): preferência de abrir o app no mês seguinte a partir de um dia escolhido.
 4. Abra **Authentication › URL Configuration**:
    - **Site URL:** o endereço do seu site (ex.: `https://organizando-financas.vercel.app`). Volte aqui e ajuste quando tiver o domínio definitivo.
    - **Redirect URLs:** adicione `https://SEU-SITE/auth/callback` e `http://localhost:3000/auth/callback`.

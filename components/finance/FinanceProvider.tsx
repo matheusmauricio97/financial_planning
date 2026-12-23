@@ -6,6 +6,18 @@ import { GREY, monthStart, nextMonthStart } from '@/lib/format';
 import type { Bill, Category, Goal, Household, Payment, Person, Subcategory, Subscription, Tx } from '@/lib/types';
 
 type ToastT = { msg: string; undo?: () => void | Promise<void> };
+export type MonthData = { tx: Tx[]; payments: Payment[] };
+
+const START_KEY = 'month-start-day';
+const readStartDay = () => {
+  try { const v = Number(localStorage.getItem(START_KEY)); return v >= 1 && v <= 31 ? v : 1; } catch { return 1; }
+};
+/** Mês que deve abrir hoje, dado o dia de virada (1 = mês atual). */
+export const effectiveMonth = (startDay: number, now = new Date()) => {
+  const next = startDay > 1 && now.getDate() >= startDay;
+  const d = new Date(now.getFullYear(), now.getMonth() + (next ? 1 : 0), 1);
+  return { y: d.getFullYear(), m: d.getMonth() };
+};
 
 type Ctx = {
   sb: ReturnType<typeof supabaseBrowser>;
@@ -35,6 +47,16 @@ type Ctx = {
   run: (op: PromiseLike<{ error: PostgrestError | null }>, okMsg?: string, undo?: ToastT['undo']) => Promise<boolean>;
   toast: (msg: string, undo?: ToastT['undo']) => void;
   setPayments: React.Dispatch<React.SetStateAction<Payment[]>>;
+  /** Dia a partir do qual o app abre no mês seguinte (1 = sempre o mês atual) */
+  startDay: number;
+  saveStartDay: (d: number) => Promise<void>;
+  /** Mês que o app mostra ao abrir, segundo a preferência */
+  homeMonth: () => { y: number; m: number };
+  /** Dados (lançamentos e contas pagas) de um mês qualquer, carregados sob demanda */
+  monthData: (y: number, m: number) => MonthData | undefined;
+  ensureMonth: (y: number, m: number) => void;
+  /** Atualiza as contas pagas de um mês (na hora), seja o mês selecionado ou outro */
+  patchPayments: (ms: string, fn: (ps: Payment[]) => Payment[]) => void;
   catOf: (id: string | null) => Category;
   subOf: (id: string | null) => Subcategory | undefined;
   personOf: (id: string | null) => Person | undefined;
@@ -71,8 +93,12 @@ export function friendlyDbError(e: PostgrestError | { message: string }) {
 
 export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const sb = supabaseBrowser();
-  const now = new Date();
-  const [month, setM] = useState({ y: now.getFullYear(), m: now.getMonth() });
+  const [startDay, setStartDay] = useState(readStartDay);
+  const [month, setM] = useState(() => effectiveMonth(readStartDay()));
+  const touched = useRef(false); // a pessoa já navegou de mês nesta sessão
+  const prefLoaded = useRef(false);
+  const [other, setOther] = useState<Record<string, MonthData>>({});
+  const loadingOther = useRef(new Set<string>());
   const [ready, setReady] = useState(false);
   const [fatal, setFatal] = useState('');
   const [me, setMe] = useState({ id: '', email: '' });
@@ -121,6 +147,18 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         if (!h) throw new Error('Não encontramos suas finanças. Saia e entre de novo.');
         }
         hRef.current = h;
+        // Preferência de mês, lida uma vez (se a migração 0007 ainda não rodou, fica a cópia local)
+        if (!prefLoaded.current) {
+        prefLoaded.current = true;
+        const { data: pref } = await sb.from('profiles').select('month_start_day').eq('id', (await sb.auth.getSession()).data.session?.user.id ?? '').maybeSingle();
+        const sd = Number((pref as { month_start_day?: number } | null)?.month_start_day ?? 0);
+        if (sd >= 1 && sd <= 31) {
+          setStartDay(sd);
+          try { localStorage.setItem(START_KEY, String(sd)); } catch {}
+          const eff = effectiveMonth(sd);
+          if (!touched.current && (eff.y !== y || eff.m !== m)) { setM(eff); return; }
+        }
+        }
         const ms = monthStart(y, m), me_ = nextMonthStart(y, m);
         const [hh, pp, cc, ss, gg, gp, bb, su, tt, pay] = await Promise.all([
           sb.from('households').select('id,name,owner_id').eq('id', h).single(),
@@ -148,6 +186,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         setSub((su.data as Subscription) ?? null);
         setTx(n(tt.data as Tx[], ['amount']));
         setPayments(n(pay.data as Payment[], ['amount']));
+        loadingOther.current.clear();
+        setOther({});
         // Grátis/admin (se a migração 0003 ainda não rodou, só fica falso)
         const [fr, ad] = await Promise.all([sb.rpc('household_is_free', { h }), sb.rpc('is_app_admin')]);
         setIsFree(fr.data === true);
@@ -184,10 +224,49 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   );
 
   const setMonth = useCallback((y: number, m: number) => setM({ y, m }), []);
-  const shiftMonth = useCallback((d: number) => setM((s) => {
+  const shiftMonth = useCallback((d: number) => { touched.current = true; setM((s) => {
     const t = new Date(s.y, s.m + d, 1);
     return { y: t.getFullYear(), m: t.getMonth() };
-  }), []);
+  }); }, []);
+
+  const homeMonth = useCallback(() => effectiveMonth(startDay), [startDay]);
+
+  const saveStartDay = useCallback(async (d: number) => {
+    const v = Math.min(31, Math.max(1, Math.round(d) || 1));
+    setStartDay(v);
+    try { localStorage.setItem(START_KEY, String(v)); } catch {}
+    touched.current = false;
+    setM(effectiveMonth(v));
+    const { error } = await sb.from('profiles').update({ month_start_day: v }).eq('id', me.id);
+    toast(error ? 'Preferência salva só neste aparelho (falta rodar 0007_month_start_day.sql no Supabase).' : 'Preferência salva');
+  }, [sb, me.id, toast]);
+
+  const ensureMonth = useCallback((y: number, m: number) => {
+    const key = monthStart(y, m);
+    if (!hRef.current || loadingOther.current.has(key)) return;
+    loadingOther.current.add(key);
+    const h = hRef.current;
+    Promise.all([
+      sb.from('transactions')
+        .select('id,type,amount,date,description,person_id,category_id,subcategory_id,goal_id,group_id,installment_n,installment_of,repeat_kind')
+        .eq('household_id', h).gte('date', key).lt('date', nextMonthStart(y, m)).order('date', { ascending: false }),
+      sb.from('bill_payments').select('bill_id,month,amount').eq('household_id', h).eq('month', key),
+    ]).then(([t, p]) => {
+      if (t.error || p.error) { loadingOther.current.delete(key); return; }
+      setOther((o) => ({ ...o, [key]: { tx: n(t.data as Tx[], ['amount']), payments: n(p.data as Payment[], ['amount']) } }));
+    });
+  }, [sb]);
+
+  const selKey = monthStart(month.y, month.m);
+  const monthData = useCallback((y: number, m: number) => {
+    const key = monthStart(y, m);
+    return key === selKey ? { tx, payments } : other[key];
+  }, [selKey, tx, payments, other]);
+
+  const patchPayments = useCallback((ms: string, fn: (ps: Payment[]) => Payment[]) => {
+    if (ms === selKey) setPayments(fn);
+    else setOther((o) => (o[ms] ? { ...o, [ms]: { ...o[ms], payments: fn(o[ms].payments) } } : o));
+  }, [selKey]);
 
   const value = useMemo<Ctx>(() => {
     const cmap = new Map(cats.map((c) => [c.id, c]));
@@ -196,13 +275,13 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     return {
       sb, ready, fatal, me, household, isOwner: household.owner_id === me.id,
       people, cats, subs, goals, goalSaved, bills, payments, tx, sub, isFree, isAdmin, month,
-      setMonth, shiftMonth, refresh, run, toast, setPayments,
+      setMonth, shiftMonth, refresh, run, toast, setPayments, startDay, saveStartDay, homeMonth, monthData, ensureMonth, patchPayments,
       catOf: (id) => (id && cmap.get(id)) || NOCAT,
       subOf: (id) => (id ? smap.get(id) : undefined),
       personOf: (id) => (id ? pmap.get(id) : undefined),
       goalCat: cats.find((c) => c.is_goals),
     };
-  }, [sb, ready, fatal, me, household, people, cats, subs, goals, goalSaved, bills, payments, tx, sub, isFree, isAdmin, month, setMonth, shiftMonth, refresh, run, toast]);
+  }, [sb, ready, fatal, me, household, people, cats, subs, goals, goalSaved, bills, payments, tx, sub, isFree, isAdmin, month, setMonth, shiftMonth, refresh, run, toast, startDay, saveStartDay, homeMonth, monthData, ensureMonth, patchPayments]);
 
   return (
     <C.Provider value={value}>

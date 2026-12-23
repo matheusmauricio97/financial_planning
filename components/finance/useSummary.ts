@@ -1,14 +1,20 @@
 'use client';
 import { useMemo } from 'react';
-import { useFin } from './FinanceProvider';
+import { monthStart } from '@/lib/format';
+import { useFin, type MonthData } from './FinanceProvider';
 import type { BillView } from './ui';
 
 export type Breakdown = { id: string; total: number; subs: { name: string; total: number }[]; noSub: number }[];
 
 /** Totais do mês selecionado: ganhos, gastos, contas, por categoria/subcategoria e por pessoa. */
-export function useSummary() {
-  const { tx, bills, payments, people, subOf, goals, month } = useFin();
+export function useSummary(at?: { y: number; m: number; data?: MonthData }) {
+  const fin = useFin();
+  const { bills, people, subOf, goals } = fin;
+  const month = at ?? fin.month;
+  const tx = at ? at.data?.tx ?? [] : fin.tx;
+  const payments = at ? at.data?.payments ?? [] : fin.payments;
   return useMemo(() => {
+    const ms = monthStart(month.y, month.m);
     const paid = new Map(payments.map((p) => [p.bill_id, p.amount]));
     // Mostra contas ativas criadas até este mês, e qualquer conta que tenha sido paga neste mês (histórico)
     const ym = month.y * 12 + month.m;
@@ -16,7 +22,7 @@ export function useSummary() {
       const c = new Date(b.created_at);
       return paid.has(b.id) || (b.active && c.getFullYear() * 12 + c.getMonth() <= ym);
     });
-    const billViews: BillView[] = visible.map((b) => ({ ...b, isPaid: paid.has(b.id), paidAmount: paid.get(b.id) ?? b.amount }));
+    const billViews: BillView[] = visible.map((b) => ({ ...b, isPaid: paid.has(b.id), paidAmount: paid.get(b.id) ?? b.amount, month: ms }));
     const inc = tx.filter((t) => t.type === 'in');
     const out = tx.filter((t) => t.type === 'out');
     const ti = inc.reduce((s, t) => s + t.amount, 0);
@@ -53,5 +59,5 @@ export function useSummary() {
       in: inc.filter((t) => t.person_id === p.id).reduce((s, t) => s + t.amount, 0),
     }));
     return { billViews, ti, to, tb, paidTotal, left: ti - to - tb, outCats, inCats, perPerson, paidCount: billViews.filter((b) => b.isPaid).length };
-  }, [tx, bills, payments, people, subOf, goals, month]);
+  }, [tx, bills, payments, people, subOf, goals, month.y, month.m]);
 }

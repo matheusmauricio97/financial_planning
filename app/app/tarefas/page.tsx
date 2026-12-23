@@ -12,9 +12,9 @@ import type { RoutineItem, Task, TaskList } from '@/lib/types';
 type Row = { k: string; time: string; node: React.ReactNode; done: boolean };
 
 export default function Agenda() {
-  const { ready: finReady, setMonth, month, tx: finTx } = useFin();
+  const { ready: finReady } = useFin();
   const { ready, missing, tasks, lists, items, itemDone, routineFor, isChecked } = useTasks();
-  const { days } = useDayAgenda();
+
   const [mode, setMode] = useState<'dia' | 'semana'>('dia');
   const [date, setDate] = useState(todayIso());
   const [sheet, setSheet] = useState<React.ReactNode>(null);
@@ -24,11 +24,9 @@ export default function Agenda() {
   const close = () => setSheet(null);
   const today = todayIso();
 
-  // As contas do dia vêm das Finanças: acompanha o mês da data escolhida
-  useEffect(() => {
-    const d = pDate(date);
-    if (d.getMonth() !== month.m || d.getFullYear() !== month.y) setMonth(d.getFullYear(), d.getMonth());
-  }, [date]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Finanças do mês da data escolhida (carregadas à parte; não muda o mês aberto nas Finanças)
+  const dsel = pDate(date);
+  const { days } = useDayAgenda(dsel.getFullYear(), dsel.getMonth());
 
   if (!ready || !finReady) return <Loading />;
   if (missing) return <MissingTables />;
@@ -50,8 +48,8 @@ export default function Agenda() {
   const rows = dayRows(date);
   // Finanças do dia (só quando o mês carregado nas Finanças é o da data)
   const finFor = (ds: string) => {
-    const loaded = Number(ds.slice(0, 4)) === month.y && Number(ds.slice(5, 7)) - 1 === month.m;
-    return loaded ? { bills: days.get(ds)?.bills ?? [], tx: finTx.filter((t) => t.date === ds) } : { bills: [], tx: [] };
+    const sameMonth = ds.slice(0, 7) === date.slice(0, 7);
+    return sameMonth ? { bills: days.get(ds)?.bills ?? [], tx: days.get(ds)?.tx ?? [] } : { bills: [], tx: [] };
   };
   const fin = finFor(date);
   const doneN = rows.filter((r) => r.done).length;
