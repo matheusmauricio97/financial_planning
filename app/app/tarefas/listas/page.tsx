@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { PageSections } from '@/components/layout/PageSections';
 import { useFin } from '@/components/finance/FinanceProvider';
 import { Loading } from '@/components/finance/ui';
 import { useTasks } from '@/components/tasks/TasksProvider';
@@ -32,7 +33,9 @@ export default function Listas() {
 
   return (
     <>
-      <section className="card w">
+      <PageSections page="listas" title="Listas" sections={[
+        { id: 'topo', name: 'Suas listas', desc: 'Criar lista e explicação', size: 'full', node: (
+      <section className="card">
         <div className="hd"><h2>Suas listas</h2><button className="plus" onClick={() => setSheet(<ListForm onClose={close} />)} aria-label="Nova lista">+</button></div>
         <p className="mut" style={{ marginTop: 0 }}>Compras, checklists e rotinas de cuidado — compartilhadas com quem divide a casa com você.</p>
         {!lists.length && (
@@ -42,7 +45,9 @@ export default function Listas() {
           </>
         )}
       </section>
-      <div className="lgrid w">
+        ) },
+        { id: 'grade', name: 'Cartões das listas', desc: 'Cada lista com progresso', size: 'full', node: lists.length > 0 && (
+      <div className="lgrid">
         {lists.map((l) => {
           const p = listProgress(l, items, (i) => itemDone(i, l));
           const preview = items.filter((i) => i.list_id === l.id && !itemDone(i, l)).slice(0, 3);
@@ -57,6 +62,8 @@ export default function Listas() {
           );
         })}
       </div>
+        ) },
+      ]} />
       {sheet}
     </>
   );

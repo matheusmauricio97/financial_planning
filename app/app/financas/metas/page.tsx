@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { PageSections } from '@/components/layout/PageSections';
 import { GoalForm, TxForm } from '@/components/finance/forms';
 import { useFin } from '@/components/finance/FinanceProvider';
 import { Loading, Ring } from '@/components/finance/ui';
@@ -15,12 +16,16 @@ export default function Metas() {
   const now = new Date();
   return (
     <>
-      <section className="card" style={{ background: 'linear-gradient(160deg,light-dark(#eefbd2,#1f2612),var(--card) 60%)' }}>
+      <PageSections page="metas" title="Metas" sections={[
+        { id: 'total', name: 'Total guardado', desc: 'Soma de todas as metas', size: 'half', node: (
+      <section className="card">
         <div className="row">
           <div className="sp"><div className="mut">Guardado nas metas</div><div className="big" style={{ fontSize: 40 }}>{brl0(sv)}</div><div className="mut">de {brl0(tot)} no total</div></div>
           <Ring p={tot ? sv / tot : 0} color="currentColor" size={86} />
         </div>
       </section>
+        ) },
+        { id: 'lista', name: 'Suas metas', desc: 'Cada meta, quanto falta e quanto guardar por mês', size: 'half', node: (
       <section className="card">
         <div className="hd"><h2>Suas metas</h2><button className="plus" onClick={() => setSheet(<GoalForm onClose={close} />)} aria-label="Nova meta">+</button></div>
         {goals.length ? goals.map((g) => {
@@ -40,6 +45,8 @@ export default function Metas() {
           );
         }) : <p className="empty">Crie sua primeira meta, como uma reserva de emergência.</p>}
       </section>
+        ) },
+      ]} />
       <p className="note w">Guardar numa meta cria um lançamento na categoria Metas. Lançamentos futuros só contam quando chega a data.</p>
       {sheet}
     </>

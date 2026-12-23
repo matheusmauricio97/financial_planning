@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { PageSections } from '@/components/layout/PageSections';
 import { BreakdownList } from '@/components/finance/Breakdown';
 import { useFin } from '@/components/finance/FinanceProvider';
 import { TxForm, type TxPreset } from '@/components/finance/forms';
@@ -22,29 +23,38 @@ export default function Lancamentos() {
   return (
     <>
       <MonthNav />
-      <div className="tiles w" style={{ margin: 0 }}>
-        <div className="tile"><span>Entrou</span><b>{brl0(S.ti)}</b></div>
-        <div className="tile"><span>Saiu (com contas)</span><b>{brl0(S.to + S.tb)}</b></div>
-        <div className="tile"><span>Sobra</span><b>{brl0(S.left)}</b></div>
-        <div className="tile"><span>Lançamentos</span><b>{tx.length}</b></div>
-      </div>
-      <div className="row w" style={{ gap: 10 }}>
-        <button className="go alt" style={{ margin: 0 }} onClick={() => open({ type: 'out' })}>− Gasto</button>
-        <button className="go lime" style={{ margin: 0 }} onClick={() => open({ type: 'in' })}>+ Ganho</button>
-      </div>
-      {goals.length > 0 && <button className="ghost w" style={{ margin: 0, border: '1.5px solid var(--line)' }} onClick={() => open({ type: 'out', toGoal: 'first' })}>◎ Guardar dinheiro numa meta</button>}
-
-      <section className="card">
-        <div className="hd"><h2>Lançamentos</h2><span className="mut">{list.length}</span></div>
-        <div className="chips">{filters.map((f) => <button key={f.id} className={f.id === filter ? 'on' : ''} onClick={() => setFilter(f.id)}>{f.n}</button>)}</div>
-        {list.length ? list.map((t) => <TxRow key={t.id} t={t} onClick={() => setSheet(<TxForm tx={t} onClose={close} />)} />) : <p className="empty">Nenhum lançamento aqui.</p>}
-      </section>
-
-      <div className="col">
-        <section className="card"><div className="hd"><h2>Para onde foi</h2></div><BreakdownList data={S.outCats} empty="Sem gastos neste mês." /></section>
-        <section className="card"><div className="hd"><h2>De onde veio</h2></div><BreakdownList data={S.inCats} empty="Sem ganhos neste mês." /></section>
-        <p className="note">Toque numa categoria para ver as subcategorias.</p>
-      </div>
+      <PageSections page="lancamentos" title="Lançar" sections={[
+        { id: 'resumo', name: 'Números do mês', desc: 'Entrou, saiu, sobra e quantidade', size: 'full', node: (
+          <div className="tiles" style={{ margin: 0 }}>
+            <div className="tile"><span>Entrou</span><b>{brl0(S.ti)}</b></div>
+            <div className="tile"><span>Saiu (com contas)</span><b>{brl0(S.to + S.tb)}</b></div>
+            <div className="tile"><span>Sobra</span><b>{brl0(S.left)}</b></div>
+            <div className="tile"><span>Lançamentos</span><b>{tx.length}</b></div>
+          </div>
+        ) },
+        { id: 'acoes', name: 'Botões de lançar', desc: 'Gasto, ganho e guardar numa meta', size: 'full', node: (
+          <div style={{ display: 'grid', gap: 10 }}>
+            <div className="row" style={{ gap: 10 }}>
+              <button className="go alt" style={{ margin: 0 }} onClick={() => open({ type: 'out' })}>− Gasto</button>
+              <button className="go lime" style={{ margin: 0 }} onClick={() => open({ type: 'in' })}>+ Ganho</button>
+            </div>
+            {goals.length > 0 && <button className="ghost" style={{ margin: 0 }} onClick={() => open({ type: 'out', toGoal: 'first' })}>◎ Guardar dinheiro numa meta</button>}
+          </div>
+        ) },
+        { id: 'lista', name: 'Lançamentos', desc: 'Todos os lançamentos do mês, com filtro', size: 'half', node: (
+          <section className="card">
+            <div className="hd"><h2>Lançamentos</h2><span className="mut">{list.length}</span></div>
+            <div className="chips">{filters.map((f) => <button key={f.id} className={f.id === filter ? 'on' : ''} onClick={() => setFilter(f.id)}>{f.n}</button>)}</div>
+            {list.length ? list.map((t) => <TxRow key={t.id} t={t} onClick={() => setSheet(<TxForm tx={t} onClose={close} />)} />) : <p className="empty">Nenhum lançamento aqui.</p>}
+          </section>
+        ) },
+        { id: 'ondefoi', name: 'Para onde foi', desc: 'Gastos por categoria e subcategoria', size: 'half', node: (
+          <section className="card"><div className="hd"><h2>Para onde foi</h2></div><BreakdownList data={S.outCats} empty="Sem gastos neste mês." /></section>
+        ) },
+        { id: 'deonde', name: 'De onde veio', desc: 'Ganhos por categoria e subcategoria', size: 'half', node: (
+          <section className="card"><div className="hd"><h2>De onde veio</h2></div><BreakdownList data={S.inCats} empty="Sem ganhos neste mês." /></section>
+        ) },
+      ]} />
       {sheet}
     </>
   );

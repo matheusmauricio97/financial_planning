@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { PageSections } from '@/components/layout/PageSections';
 import { useEffect, useState } from 'react';
 import { useFin } from '@/components/finance/FinanceProvider';
 import { Loading } from '@/components/finance/ui';
@@ -95,8 +96,9 @@ export default function Agenda() {
         </div>
       )}
 
-      {lists.length > 0 && (
-        <div className="lcards w">
+      <PageSections page="tarefas" title="a Agenda" sections={[
+        { id: 'listas', name: 'Listas', desc: 'Atalhos para suas listas', size: 'full', node: lists.length > 0 && (
+          <div className="lcards">
           {lists.slice(0, 6).map((l) => {
             const p = listProgress(l, items, (i) => itemDone(i, l));
             return (
@@ -109,10 +111,8 @@ export default function Agenda() {
           })}
           <Link href="/app/tarefas/listas" className="lcard more"><span className="lico">＋</span><b>Listas</b><span className="mut">Ver todas</span></Link>
         </div>
-      )}
-
-      {mode === 'dia' ? (
-        <>
+        ) },
+        { id: 'agenda', name: 'Agenda do dia / da semana', desc: 'Tarefas, rotina e finanças do dia (ou a semana inteira)', size: 'half', node: mode === 'dia' ? (
           <section className="card">
             <div className="hd"><h2>{date === today ? 'Agenda de hoje' : `Agenda de ${dayLabel(date).toLowerCase()}`}</h2><span className="mut">{doneN}/{rows.length} feitas</span></div>
             <QuickAdd date={date} />
@@ -120,23 +120,8 @@ export default function Agenda() {
             <div style={{ marginTop: 10 }}>{rows.length ? rows.map((r) => <div key={r.k}>{r.node}</div>) : <p className="empty">Nenhuma tarefa para este dia ainda.</p>}</div>
             <button className="tag finswitch" onClick={flipFin}>{showFin ? '✓ Mostrando finanças do dia' : 'Mostrar finanças do dia'}</button>
           </section>
-          <div className="col">
-            <section className="card">
-              <div className="hd"><h2>Pendências</h2><span className="mut">{late.length}</span></div>
-              {late.length ? late.map((t) => <TaskRow key={t.id} t={t} showDate onEdit={() => editTask(t)} />) : <p className="empty">Nenhuma tarefa atrasada.</p>}
-            </section>
-            <section className="card">
-              <div className="hd"><h2>Próximos 7 dias</h2><span className="mut">{next7.length}</span></div>
-              {next7.length ? next7.map((t) => <TaskRow key={t.id} t={t} showDate onEdit={() => editTask(t)} />) : <p className="empty">Nada marcado para os próximos dias.</p>}
-            </section>
-            <section className="card">
-              <div className="hd"><h2>Sem data</h2><span className="mut">{noDate.length}</span><button className="plus" onClick={() => setSheet(<TaskForm date={null} onClose={close} />)} aria-label="Nova tarefa sem data">+</button></div>
-              {noDate.length ? noDate.map((t) => <TaskRow key={t.id} t={t} onEdit={() => editTask(t)} />) : <p className="empty">Ideias e coisas para fazer “um dia” ficam aqui.</p>}
-            </section>
-          </div>
-        </>
-      ) : (
-        <section className="card w">
+        ) : (
+        <section className="card">
           {Array.from({ length: 7 }, (_, i) => {
             const ds = addDays(weekStart, i), r = dayRows(ds), dn = r.filter((x) => x.done).length;
             return (
@@ -156,7 +141,26 @@ export default function Agenda() {
             );
           })}
         </section>
-      )}
+        ) },
+        { id: 'pendencias', name: 'Pendências', desc: 'Tarefas atrasadas', size: 'half', node: (
+            <section className="card">
+              <div className="hd"><h2>Pendências</h2><span className="mut">{late.length}</span></div>
+              {late.length ? late.map((t) => <TaskRow key={t.id} t={t} showDate onEdit={() => editTask(t)} />) : <p className="empty">Nenhuma tarefa atrasada.</p>}
+            </section>
+        ) },
+        { id: 'proximos', name: 'Próximos 7 dias', desc: 'O que vem por aí', size: 'half', node: (
+            <section className="card">
+              <div className="hd"><h2>Próximos 7 dias</h2><span className="mut">{next7.length}</span></div>
+              {next7.length ? next7.map((t) => <TaskRow key={t.id} t={t} showDate onEdit={() => editTask(t)} />) : <p className="empty">Nada marcado para os próximos dias.</p>}
+            </section>
+        ) },
+        { id: 'semdata', name: 'Sem data', desc: 'Ideias e coisas para fazer “um dia”', size: 'half', node: (
+            <section className="card">
+              <div className="hd"><h2>Sem data</h2><span className="mut">{noDate.length}</span><button className="plus" onClick={() => setSheet(<TaskForm date={null} onClose={close} />)} aria-label="Nova tarefa sem data">+</button></div>
+              {noDate.length ? noDate.map((t) => <TaskRow key={t.id} t={t} onEdit={() => editTask(t)} />) : <p className="empty">Ideias e coisas para fazer “um dia” ficam aqui.</p>}
+            </section>
+        ) },
+      ]} />
       <p className="note w">Toque no círculo para marcar. O botão de três pontos edita, muda o dia ou exclui.</p>
       {sheet}
     </>

@@ -7,6 +7,7 @@ import { BillRow, Loading, Ring, TxRow, type BillView } from '@/components/finan
 import { useBillToggle } from '@/components/finance/useBillToggle';
 import { useDayAgenda } from '@/components/finance/useDayAgenda';
 import { useSummary } from '@/components/finance/useSummary';
+import { PageSections } from '@/components/layout/PageSections';
 import { addDays, brl, brl0, cap, iso, MESES, monthStart, parseMoney, pDate, todayIso } from '@/lib/format';
 import type { Tx } from '@/lib/types';
 
@@ -73,7 +74,9 @@ export default function FinancasResumo() {
         <button className="rb" onClick={() => shift(1)} aria-label="Próximo">›</button>
       </div>
 
-      <section className="card w heroF">
+      <PageSections page="financas" title="o Resumo" sections={[
+        { id: 'hero', name: 'Sobra do período', desc: 'Sobra, quanto cada um ganhou, contas, gastos e barra por categoria', size: 'full', node: (
+      <section className="card heroF">
         <div className="heroL">
           <div className="mut">Sobra {period}</div>
           <div className="big" style={P.left < 0 ? { color: 'var(--red)' } : undefined}>{brl(P.left)}</div>
@@ -94,8 +97,8 @@ export default function FinancasResumo() {
           </div>
         </div>
       </section>
-
-      <div className="grid3 w">
+        ) },
+        { id: 'gastos', name: 'Gastos', desc: 'Lançar um gasto rápido e ver os últimos', size: 'third', node: (
         <section className="card">
           <div className="hd"><h2>Gastos</h2><span className="mut">{brl0(P.to)}</span></div>
           <QuickExpense date={quickDate} onMore={() => setSheet(<TxForm preset={{ type: 'out' }} onClose={close} />)} />
@@ -104,21 +107,38 @@ export default function FinancasResumo() {
             {P.out.length > 6 && <Link href="/app/financas/lancamentos" className="li">Ver todos os {P.out.length} →</Link>}
           </div>
         </section>
-
+        ) },
+        { id: 'contas', name: 'Contas', desc: 'Contas do período, com check', size: 'third', node: (
         <section className="card">
           <div className="hd"><h2>Contas {mode === 'mes' ? 'do mês' : 'da semana'}</h2><span className="mut">{P.paid}/{P.bills.length} pagas</span><button className="plus" onClick={() => setSheet(<BillForm onClose={close} />)} aria-label="Nova conta">+</button></div>
           {P.bills.length ? P.bills.map((x) => <BillRow key={x.id + x.month} b={x} onToggle={() => toggle(x)} onEdit={() => setSheet(<BillForm bill={x} onClose={close} />)} />)
             : <p className="empty">{mode === 'mes' ? 'Cadastre suas contas fixas: elas se repetem todo mês.' : 'Nenhuma conta vence nesta semana.'}</p>}
         </section>
-
+        ) },
+        { id: 'ganhos', name: 'Ganhos', desc: 'Ganhos do período', size: 'third', node: (
         <section className="card">
           <div className="hd"><h2>Ganhos</h2><span className="mut">{brl0(P.ti)}</span><button className="plus" onClick={() => setSheet(<TxForm preset={{ type: 'in' }} onClose={close} />)} aria-label="Novo ganho">+</button></div>
           {P.inc.length ? P.inc.map((t) => <TxRow key={t.id} t={t} onClick={() => setSheet(<TxForm tx={t} onClose={close} />)} />) : <p className="empty">Nenhum ganho {period}.</p>}
         </section>
-      </div>
-
+        ) },
+        { id: 'ondefoi', name: 'Para onde foi', desc: 'Barras com o gasto de cada categoria', size: 'full', node: (
       <section className="card">
-        <div className="hd"><h2>Valores por categoria</h2><Link href="/app/financas/relatorio" className="tag" style={{ padding: '8px 12px' }}>Detalhes →</Link></div>
+        <div className="hd"><h2>Para onde foi</h2><Link href="/app/financas/relatorio" className="tag">Categorias ›</Link></div>
+        {P.cats.length ? P.cats.map(([id, v]) => {
+          const c = catOf(id || null);
+          return (
+            <div className="hbar" key={id || 'x'}>
+              <span className="row" style={{ gap: 8 }}><span className="dot" style={{ background: c.color }} />{c.name}</span>
+              <span className="htrack" style={{ background: c.color + '26' }}><i style={{ width: `${(v / (P.cats[0][1] || 1)) * 100}%`, background: c.color }} /></span>
+              <b>{brl0(v)}</b>
+            </div>
+          );
+        }) : <p className="empty">Nenhum gasto {period}.</p>}
+      </section>
+        ) },
+        { id: 'categorias', name: 'Valores por categoria', desc: 'Resultado (entrou − saiu) de cada categoria', size: 'half', node: (
+      <section className="card">
+        <div className="hd"><h2>Valores por categoria</h2><Link href="/app/financas/relatorio" className="tag">Detalhes ›</Link></div>
         {(() => {
           const m = new Map<string, { i: number; o: number }>();
           P.cats.forEach(([id, v]) => m.set(id, { i: 0, o: v }));
@@ -139,9 +159,10 @@ export default function FinancasResumo() {
           }) : <p className="empty">Nada lançado {period}.</p>;
         })()}
       </section>
-
+        ) },
+        { id: 'metas', name: 'Metas', desc: 'Progresso e botão para guardar', size: 'half', node: (
       <section className="card soon">
-        <div className="hd"><h2>Metas</h2><Link href="/app/financas/metas" className="tag" style={{ padding: '8px 12px' }}>Ver metas →</Link></div>
+        <div className="hd"><h2>Metas</h2><Link href="/app/financas/metas" className="tag">Ver metas ›</Link></div>
         {goals.length ? goals.slice(0, 4).map((g) => (
           <div className="li" key={g.id}>
             <Ring p={(goalSaved[g.id] ?? 0) / g.target} color={g.color} size={56} />
@@ -150,6 +171,8 @@ export default function FinancasResumo() {
           </div>
         )) : <p className="empty">Nenhuma meta ainda.</p>}
       </section>
+        ) },
+      ]} />
       {sheet}
     </>
   );

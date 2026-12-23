@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { PageSections } from '@/components/layout/PageSections';
 import { useCallback, useEffect, useState } from 'react';
 import { CategoryForm } from '@/components/finance/forms';
 import { effectiveMonth, friendlyDbError, useFin } from '@/components/finance/FinanceProvider';
@@ -72,6 +73,8 @@ export default function Mais() {
 
   return (
     <>
+      <PageSections page="mais" title="Mais" sections={[
+        { id: 'prefs', name: 'Preferências', desc: 'Mês ao abrir e tema', size: 'half', node: (
       <section className="card">
         <div className="hd"><h2>Preferências</h2></div>
         <label className="fld"><span>Mês que aparece ao abrir o app</span>
@@ -87,7 +90,8 @@ export default function Mais() {
         </p>
         <ThemeSelect />
       </section>
-
+        ) },
+        { id: 'pessoas', name: 'Pessoas', desc: 'Quem aparece nos lançamentos', size: 'half', node: (
       <section className="card">
         <div className="hd"><h2>Pessoas</h2></div>
         <p className="mut" style={{ marginTop: 0 }}>Quem aparece no campo “Quem” dos lançamentos.</p>
@@ -100,7 +104,8 @@ export default function Mais() {
         ))}
         {people.length < 6 && <button className="ghost" onClick={() => run(sb.from('people').insert({ household_id: household.id, name: `Pessoa ${people.length + 1}`, sort: people.length }))}>+ Adicionar pessoa (sem conta)</button>}
       </section>
-
+        ) },
+        { id: 'dois', name: 'Finanças a dois', desc: 'Convidar parceiro(a)', size: 'half', node: (
       <section className="card">
         <div className="hd"><h2>Finanças a dois</h2></div>
         <p className="mut" style={{ marginTop: 0 }}>Convide seu parceiro(a): ele(a) cria uma conta com este e-mail e vocês passam a ver as mesmas finanças.</p>
@@ -116,7 +121,8 @@ export default function Mais() {
           </div>
         ))}
       </section>
-
+        ) },
+        { id: 'categorias', name: 'Categorias', desc: 'Editar categorias e subcategorias', size: 'half', node: (
       <section className="card">
         <div className="hd"><h2>Categorias</h2><button className="plus" onClick={() => setSheet(<CategoryForm onClose={close} />)} aria-label="Nova categoria">+</button></div>
         <p className="mut" style={{ marginTop: 0 }}>Valem para ganhos e gastos. Toque para editar nome, cor e subcategorias.</p>
@@ -131,7 +137,8 @@ export default function Mais() {
           );
         })}
       </section>
-
+        ) },
+        { id: 'conta', name: 'Sua conta', desc: 'Assinatura, exportar, sair e excluir', size: 'half', node: (
       <section className="card">
         <div className="hd"><h2>Sua conta</h2></div>
         <p className="mut" style={{ marginTop: 0 }}>{me.email}</p>
@@ -153,6 +160,8 @@ export default function Mais() {
           <button className="go" style={{ background: 'var(--red)', color: '#fff' }} disabled={delText !== 'EXCLUIR'} onClick={deleteAccount}>Excluir conta definitivamente</button>
         </details>
       </section>
+        ) },
+      ]} />
       <p className="note w"><Link href="/termos">Termos de uso</Link> · <Link href="/privacidade">Política de privacidade</Link></p>
       {sheet}
     </>

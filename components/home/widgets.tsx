@@ -35,7 +35,7 @@ function Sobra({ open, close }: W) {
   const { S } = useDayAgenda();
   return (
     <section className="card">
-      <div className="hd"><h2>Finanças</h2><LinkTag href="/app/financas">Abrir →</LinkTag></div>
+      <div className="hd"><h2>Finanças</h2><LinkTag href="/app/financas">Abrir ›</LinkTag></div>
       <div className="mut">Sobra em {MESES[month.m]}</div>
       <div className="big" style={S.left < 0 ? { color: 'var(--red)' } : undefined}>{brl(S.left)}</div>
       <div className="mut" style={{ marginTop: 6 }}>Entrou {brl0(S.ti)} · saiu {brl0(S.to + S.tb)}</div>
@@ -59,7 +59,7 @@ function Agenda({ open, close }: W) {
   const next = S.billViews.find((b) => !b.isPaid && b.due_day > now.getDate());
   return (
     <section className="card">
-      <div className="hd"><h2>Agenda de hoje</h2><LinkTag href="/app/calendario">Calendário →</LinkTag></div>
+      <div className="hd"><h2>Agenda de hoje</h2><LinkTag href="/app/calendario">Calendário ›</LinkTag></div>
       {overdue.length > 0 && <div className="err">{overdue.length} {overdue.length === 1 ? 'conta atrasada' : 'contas atrasadas'}: {overdue.map((b) => b.name).join(', ')}</div>}
       {today?.bills.map((b) => <BillRow key={b.id} b={b} onToggle={() => toggle(b)} onEdit={() => open(<BillForm bill={b} onClose={close} />)} />)}
       {today?.tx.map((t) => <TxRow key={t.id} t={t} onClick={() => open(<TxForm tx={t} onClose={close} />)} />)}
@@ -76,7 +76,7 @@ function Semana() {
   const wk = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
   return (
     <section className="card">
-      <div className="hd"><h2>Esta semana</h2><LinkTag href="/app/calendario">Calendário →</LinkTag></div>
+      <div className="hd"><h2>Esta semana</h2><LinkTag href="/app/calendario">Calendário ›</LinkTag></div>
       <div className="calgrid">
         {list.map((d, i) => {
           const k = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, di = days.get(k);
@@ -122,7 +122,7 @@ function Categorias() {
   const rows = [...m.entries()].sort((a, b) => b[1].i + b[1].o - a[1].i - a[1].o).slice(0, 6);
   return (
     <section className="card">
-      <div className="hd"><h2>Valores por categoria</h2><LinkTag href="/app/financas/relatorio">Detalhes →</LinkTag></div>
+      <div className="hd"><h2>Valores por categoria</h2><LinkTag href="/app/financas/relatorio">Detalhes ›</LinkTag></div>
       {rows.length ? rows.map(([id, v]) => {
         const c = catOf(id || null), net = Math.round((v.i - v.o) * 100) / 100;
         return (
@@ -144,7 +144,7 @@ function Metas({ open, close }: W) {
   const { goals, goalSaved } = useFin();
   return (
     <section className="card soon">
-      <div className="hd"><h2>Metas</h2><LinkTag href="/app/financas/metas">Ver metas →</LinkTag></div>
+      <div className="hd"><h2>Metas</h2><LinkTag href="/app/financas/metas">Ver metas ›</LinkTag></div>
       {goals.length ? goals.slice(0, 3).map((g) => (
         <div className="li" key={g.id}>
           <Ring p={(goalSaved[g.id] ?? 0) / g.target} color={g.color} size={56} />
@@ -160,7 +160,7 @@ function Ultimos({ open, close }: W) {
   const { tx } = useFin();
   return (
     <section className="card">
-      <div className="hd"><h2>Últimos lançamentos</h2><LinkTag href="/app/financas/lancamentos">Todos →</LinkTag></div>
+      <div className="hd"><h2>Últimos lançamentos</h2><LinkTag href="/app/financas/lancamentos">Todos ›</LinkTag></div>
       {tx.length ? tx.slice(0, 5).map((t) => <TxRow key={t.id} t={t} onClick={() => open(<TxForm tx={t} onClose={close} />)} />) : <p className="empty">Nada lançado neste mês.</p>}
     </section>
   );
@@ -176,7 +176,7 @@ function Tarefas({ open, close }: W) {
   const done = mine.filter((t) => t.done_at).length;
   return (
     <section className="card">
-      <div className="hd"><h2>Tarefas de hoje</h2><span className="mut">{done}/{mine.length}</span><LinkTag href="/app/tarefas">Abrir →</LinkTag></div>
+      <div className="hd"><h2>Tarefas de hoje</h2><span className="mut">{done}/{mine.length}</span><LinkTag href="/app/tarefas">Abrir ›</LinkTag></div>
       <FinDay bills={days.get(today)?.bills ?? []} tx={days.get(today)?.tx ?? []} date={today} compact />
       {mine.length ? mine.slice(0, 6).map((t) => <TaskRow key={t.id} t={t} showDate={t.due_date !== today} onEdit={() => open(<TaskForm task={t} onClose={close} />)} />) : <p className="empty">Nenhuma tarefa para hoje.</p>}
       <button className="ghost" onClick={() => open(<TaskForm date={today} onClose={close} />)}>+ Nova tarefa</button>
@@ -192,7 +192,7 @@ function Rotina({ open, close }: W) {
   const n = its.filter((r) => isChecked(r.id, today)).length;
   return (
     <section className="card">
-      <div className="hd"><h2>Rotina de hoje</h2><span className="mut">{n}/{its.length}</span><LinkTag href="/app/tarefas/rotina">Abrir →</LinkTag></div>
+      <div className="hd"><h2>Rotina de hoje</h2><span className="mut">{n}/{its.length}</span><LinkTag href="/app/tarefas/rotina">Abrir ›</LinkTag></div>
       {its.length ? its.map((r) => <RoutineRow key={r.id} r={r} date={today} onEdit={() => open(<RoutineForm item={r} onClose={close} />)} />) : <p className="empty">Nada na rotina de hoje.</p>}
     </section>
   );

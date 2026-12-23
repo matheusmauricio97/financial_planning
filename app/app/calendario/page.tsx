@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { PageSections } from '@/components/layout/PageSections';
 import { useFin } from '@/components/finance/FinanceProvider';
 import { BillForm, TxForm } from '@/components/finance/forms';
 import { BillRow, Loading, MonthNav, TxRow } from '@/components/finance/ui';
@@ -32,6 +33,8 @@ export default function Calendario() {
   return (
     <>
       <MonthNav />
+      <PageSections page="calendario" title="o Calendário" sections={[
+        { id: 'mes', name: 'Calendário do mês', desc: 'Dias com contas, ganhos, gastos e tarefas', size: 'half', node: (
       <section className="card cal">
         <div className="calgrid">
           {WK.map((w) => <span key={w} className="wk">{w}</span>)}
@@ -64,6 +67,8 @@ export default function Calendario() {
         </div>
       </section>
 
+        ) },
+        { id: 'dia', name: 'Dia escolhido', desc: 'Tudo do dia tocado no calendário', size: 'half', node: (
       <section className="card">
         <div className="hd"><h2>{DIAS[selDate.getDay()]}., {selDate.getDate()} de {MESES[selDate.getMonth()]}</h2></div>
         {info?.bills.map((b) => <BillRow key={b.id} b={b} onToggle={() => toggle(b)} onEdit={() => setSheet(<BillForm bill={b} onClose={close} />)} />)}
@@ -78,6 +83,8 @@ export default function Calendario() {
         )}
         <p className="note" style={{ textAlign: 'left', marginTop: 10 }}>Em breve: compromissos e sua agenda do Google aparecem aqui também.</p>
       </section>
+        ) },
+      ]} />
       {sheet}
     </>
   );

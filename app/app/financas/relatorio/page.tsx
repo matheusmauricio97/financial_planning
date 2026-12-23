@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
+import { PageSections } from '@/components/layout/PageSections';
 import { friendlyDbError, useFin } from '@/components/finance/FinanceProvider';
 import { BillForm, TxForm } from '@/components/finance/forms';
 import { Loading, Sheet } from '@/components/finance/ui';
@@ -156,14 +157,18 @@ export default function Relatorio() {
         <button className="rb" onClick={() => (period === 'mes' ? shiftMonth(1) : setYear(year + 1))} aria-label="Próximo">›</button>
       </div>
 
-      <div className="tiles w" style={{ margin: 0 }}>
+      <PageSections page="relatorio" title="o Relatório" sections={[
+        { id: 'numeros', name: 'Números do período', desc: 'Ganhos, gastos, saldo e categorias', size: 'full', node: (
+      <div className="tiles" style={{ margin: 0 }}>
         <div className="tile"><span>Ganhos</span><b style={{ color: 'var(--green)' }}>{brl0(totIn)}</b></div>
         <div className="tile"><span>Gastos</span><b>{brl0(totOut)}</b></div>
         <div className="tile"><span>Saldo</span><b style={totIn - totOut < 0 ? { color: 'var(--red)' } : undefined}>{brl0(totIn - totOut)}</b></div>
         <div className="tile"><span>Categorias</span><b>{groups.length}</b></div>
       </div>
 
-      <section className="card w">
+        ) },
+        { id: 'categorias', name: 'Por categoria', desc: 'Categorias, subcategorias e cada lançamento', size: 'full', node: (
+      <section className="card">
         <div className="hd"><h2>Por categoria</h2></div>
         <div className="chips">
           {([['all', 'Tudo'], ['in', 'Ganhos'], ['out', 'Gastos']] as const).map(([k, l]) => (
@@ -196,6 +201,8 @@ export default function Relatorio() {
           );
         }) : <p className="empty">Nada lançado {period === 'mes' ? 'neste mês' : 'neste ano'}.</p>}
       </section>
+        ) },
+      ]} />
       <p className="note w">Toque numa categoria para ver as subcategorias, e numa subcategoria para ver cada lançamento.{period === 'ano' ? ' No ano, contas fixas entram só nos meses em que foram pagas.' : ''}</p>
 
       {det && detail && (
