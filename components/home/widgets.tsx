@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { useState } from 'react';
 import { useFin } from '@/components/finance/FinanceProvider';
 import { BillForm, TxForm } from '@/components/finance/forms';
 import { BillRow, Ring, TxRow } from '@/components/finance/ui';
@@ -7,7 +8,7 @@ import { useBillToggle } from '@/components/finance/useBillToggle';
 import { useDayAgenda, useTodayAgenda } from '@/components/finance/useDayAgenda';
 import { brl, brl0, MESES, pad, todayIso } from '@/lib/format';
 import { useTasks } from '@/components/tasks/TasksProvider';
-import { FinDay, ListForm, ListSheet, listIcon, listProgress, RoutineForm, RoutineRow, TaskForm, TaskRow } from '@/components/tasks/ui';
+import { FinDay, ListForm, listIcon, listProgress, useListItems, ListItemRow, RoutineForm, RoutineRow, TaskForm, TaskRow } from '@/components/tasks/ui';
 import type { TaskList } from '@/lib/types';
 
 type Open = (n: React.ReactNode) => void;
@@ -201,15 +202,19 @@ function Rotina({ open, close }: W) {
 
 function Listas({ open, close }: W) {
   const { ready, missing, lists, items, itemDone } = useTasks();
+  // lista aberta dentro do card (lembrada neste aparelho)
+  const [sel, setSel] = useState<string | null>(() => { try { return localStorage.getItem('home-list'); } catch { return null; } });
+  const pick = (id: string | null) => { setSel(id); try { id ? localStorage.setItem('home-list', id) : localStorage.removeItem('home-list'); } catch {} };
   if (!ready || missing) return null as unknown as React.ReactElement;
-  const show = (l: TaskList) => open(<ListSheet list={l} onClose={close} onEdit={() => open(<ListForm list={l} onClose={close} />)} />);
+  const cur = lists.find((l) => l.id === sel);
+  if (cur) return <ListInCard key={cur.id} list={cur} onBack={() => pick(null)} />;
   return (
     <section className="card">
       <div className="hd"><h2>Listas</h2><span className="mut">{lists.length}</span><LinkTag href="/app/tarefas/listas">Abrir ›</LinkTag></div>
       {lists.length ? lists.map((l) => {
         const p = listProgress(l, items, (i) => itemDone(i, l));
         return (
-          <button className="li hlist" key={l.id} onClick={() => show(l)}>
+          <button className="li hlist" key={l.id} onClick={() => pick(l.id)}>
             <span className="lico" style={{ background: l.color + '33', color: l.color }}>{listIcon(l)}</span>
             <span className="t">
               <div>{l.name}</div>
@@ -221,6 +226,24 @@ function Listas({ open, close }: W) {
         );
       }) : <p className="empty">Você ainda não tem listas.</p>}
       <button className="ghost" onClick={() => open(<ListForm onClose={close} />)}>+ Nova lista</button>
+    </section>
+  );
+}
+
+/** Uma lista aberta dentro do card do Hoje: só marcar (adicionar e apagar ficam em Tarefas › Listas). */
+function ListInCard({ list, onBack }: { list: TaskList; onBack: () => void }) {
+  const { ordered, p, toggle, isDone } = useListItems(list);
+  return (
+    <section className="card">
+      <button className="lback" onClick={onBack}>‹ Listas</button>
+      <div className="row" style={{ gap: 12, margin: '10px 0 4px' }}>
+        <span className="lico" style={{ background: list.color + '33', color: list.color }}>{listIcon(list)}</span>
+        <div className="sp"><h2 style={{ margin: 0, fontSize: 22 }}>{list.name}</h2><div className="mut" style={{ fontSize: 15 }}>{p.text}</div></div>
+      </div>
+      <div className="lbar" style={{ margin: '10px 0 6px' }}><i style={{ width: `${p.total ? (p.n / p.total) * 100 : 0}%`, background: list.color }} /></div>
+      {ordered.length
+        ? ordered.map((it) => <ListItemRow key={it.id} it={it} on={isDone(it)} onToggle={() => toggle(it)} />)
+        : <p className="empty">Lista vazia. Adicione itens em Tarefas › Listas.</p>}
     </section>
   );
 }

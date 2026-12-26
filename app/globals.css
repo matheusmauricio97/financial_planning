@@ -438,3 +438,5 @@ body{background:radial-gradient(55% 45% at 0% 0%,light-dark(rgba(150,200,110,.22
 .litem .del{width:44px;height:44px;flex:none}
 .hlist .t .lbar{display:block}
 .hlist .lico{flex:none}
+.lback{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 14px 0 10px;margin-left:-4px;border-radius:9999px;background:var(--chip);color:var(--accT);font-size:16px;font-weight:500}
+.lback:hover{background:light-dark(#e8e8ed,#3a3a3c)}
