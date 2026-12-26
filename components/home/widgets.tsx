@@ -7,7 +7,8 @@ import { useBillToggle } from '@/components/finance/useBillToggle';
 import { useDayAgenda, useTodayAgenda } from '@/components/finance/useDayAgenda';
 import { brl, brl0, MESES, pad, todayIso } from '@/lib/format';
 import { useTasks } from '@/components/tasks/TasksProvider';
-import { FinDay, RoutineForm, RoutineRow, TaskForm, TaskRow } from '@/components/tasks/ui';
+import { FinDay, ListForm, ListSheet, listIcon, listProgress, RoutineForm, RoutineRow, TaskForm, TaskRow } from '@/components/tasks/ui';
+import type { TaskList } from '@/lib/types';
 
 type Open = (n: React.ReactNode) => void;
 type W = { open: Open; close: () => void };
@@ -198,6 +199,32 @@ function Rotina({ open, close }: W) {
   );
 }
 
+function Listas({ open, close }: W) {
+  const { ready, missing, lists, items, itemDone } = useTasks();
+  if (!ready || missing) return null as unknown as React.ReactElement;
+  const show = (l: TaskList) => open(<ListSheet list={l} onClose={close} onEdit={() => open(<ListForm list={l} onClose={close} />)} />);
+  return (
+    <section className="card">
+      <div className="hd"><h2>Listas</h2><span className="mut">{lists.length}</span><LinkTag href="/app/tarefas/listas">Abrir ›</LinkTag></div>
+      {lists.length ? lists.map((l) => {
+        const p = listProgress(l, items, (i) => itemDone(i, l));
+        return (
+          <button className="li hlist" key={l.id} onClick={() => show(l)}>
+            <span className="lico" style={{ background: l.color + '33', color: l.color }}>{listIcon(l)}</span>
+            <span className="t">
+              <div>{l.name}</div>
+              <div>{p.text}</div>
+              <span className="lbar" style={{ marginTop: 8 }}><i style={{ width: `${p.total ? (p.n / p.total) * 100 : 0}%`, background: l.color }} /></span>
+            </span>
+            <span className="mut" aria-hidden style={{ fontSize: 22 }}>›</span>
+          </button>
+        );
+      }) : <p className="empty">Você ainda não tem listas.</p>}
+      <button className="ghost" onClick={() => open(<ListForm onClose={close} />)}>+ Nova lista</button>
+    </section>
+  );
+}
+
 /** Catálogo de blocos da tela Hoje (a ordem aqui é a padrão). */
 export const WIDGETS: { id: string; name: string; desc: string; area: 'Geral' | 'Finanças' | 'Calendário' | 'Tarefas'; on: boolean; C: (p: W) => React.ReactElement }[] = [
   { id: 'dia', name: 'Dia de hoje', desc: 'Saudação, dia da semana e data', area: 'Geral', on: true, C: Dia },
@@ -210,12 +237,13 @@ export const WIDGETS: { id: string; name: string; desc: string; area: 'Geral' | 
   { id: 'ultimos', name: 'Últimos lançamentos', desc: 'Os lançamentos mais recentes', area: 'Finanças', on: false, C: Ultimos },
   { id: 'tarefas', name: 'Tarefas de hoje', desc: 'Tarefas do dia e atrasadas, com check', area: 'Tarefas', on: true, C: Tarefas },
   { id: 'rotina', name: 'Rotina de hoje', desc: 'Itens da rotina do dia, com check', area: 'Tarefas', on: true, C: Rotina },
+  { id: 'listas', name: 'Listas', desc: 'Suas listas; toque numa para abrir e marcar os itens', area: 'Tarefas', on: true, C: Listas },
 ];
 
 export type LayoutItem = { id: string; on: boolean };
 export const DEFAULT_LAYOUT: LayoutItem[] = WIDGETS.map(({ id, on }) => ({ id, on }));
 
-/** Junta o que a pessoa salvou com o catálogo atual (blocos novos entram no fim, desligados). */
+/** Junta o que a pessoa salvou com o catálogo atual (blocos novos entram no fim). */
 export function normalizeLayout(saved: unknown): LayoutItem[] {
   if (!Array.isArray(saved)) return DEFAULT_LAYOUT;
   const known = new Set(WIDGETS.map((w) => w.id));
@@ -227,6 +255,6 @@ export function normalizeLayout(saved: unknown): LayoutItem[] {
       out.push({ id: it.id, on: Boolean(it.on) });
     }
   }
-  WIDGETS.forEach((w) => !seen.has(w.id) && out.push({ id: w.id, on: false }));
+  WIDGETS.forEach((w) => !seen.has(w.id) && out.push({ id: w.id, on: w.on }));
   return out;
 }

@@ -261,12 +261,17 @@ export function ListSheet({ list, onClose, onEdit }: { list: TaskList; onClose: 
   const { items, setItems, itemDone, exec } = useTasks();
   const [text, setText] = useState('');
   const mine = items.filter((i) => i.list_id === list.id);
-  const ordered = [...mine.filter((i) => !itemDone(i, list)), ...mine.filter((i) => itemDone(i, list))];
+  // A ordem é fixada quando a lista abre: marcar um item não faz ele pular de lugar
+  // (assim o próximo item não "foge" do dedo). Itens novos aparecem no topo.
+  const [order] = useState(() => [...mine.filter((i) => !itemDone(i, list)), ...mine.filter((i) => itemDone(i, list))].map((i) => i.id));
+  const byId = new Map(mine.map((i) => [i.id, i]));
+  const ordered = [...mine.filter((i) => !order.includes(i.id)).reverse(), ...order.map((id) => byId.get(id)).filter((i): i is ListItem => Boolean(i))];
   const p = listProgress(list, items, (i) => itemDone(i, list));
   const today = todayIso();
 
   const toggle = (it: ListItem) => {
     const done_on = itemDone(it, list) ? null : today;
+    try { navigator.vibrate?.(8); } catch {}
     setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, done_on } : x)));
     exec(sb.from('list_items').update({ done_on }).eq('id', it.id));
   };
@@ -298,15 +303,17 @@ export function ListSheet({ list, onClose, onEdit }: { list: TaskList; onClose: 
       </div>
       <div className="lbar"><i style={{ width: `${p.total ? (p.n / p.total) * 100 : 0}%`, background: list.color }} /></div>
       <form className="addrow" onSubmit={add} style={{ marginTop: 14 }}>
-        <input placeholder={list.kind === 'compras' ? 'Adicionar item (ex: arroz)' : 'Adicionar passo'} aria-label="Novo item" value={text} maxLength={120} onChange={(e) => setText(e.target.value)} autoFocus />
+        <input placeholder={list.kind === 'compras' ? 'Adicionar item (ex: arroz)' : 'Adicionar passo'} aria-label="Novo item" value={text} maxLength={120} onChange={(e) => setText(e.target.value)} />
         <button>Adicionar</button>
       </form>
       {ordered.length ? ordered.map((it) => {
         const on = itemDone(it, list);
         return (
-          <div className={`li ${on ? 'done' : ''}`} key={it.id}>
-            <button className={`chk ${on ? 'on' : ''}`} onClick={() => toggle(it)} aria-label={`${on ? 'Desmarcar' : 'Marcar'} ${it.text}`}>{on ? '✓' : ''}</button>
-            <button className="t" onClick={() => toggle(it)}><div>{it.text}</div></button>
+          <div className={`li litem ${on ? 'done' : ''}`} key={it.id}>
+            <button className="lcheck" role="checkbox" aria-checked={on} onClick={() => toggle(it)}>
+              <span className={`chk ${on ? 'on' : ''}`} aria-hidden>{on ? '✓' : ''}</span>
+              <span className="t"><div>{it.text}</div></span>
+            </button>
             <button className="more del" aria-label={`Apagar ${it.text}`} onClick={() => { setItems((xs) => xs.filter((x) => x.id !== it.id)); exec(sb.from('list_items').delete().eq('id', it.id)); }}>×</button>
           </div>
         );

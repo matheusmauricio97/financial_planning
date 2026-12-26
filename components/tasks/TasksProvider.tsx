@@ -1,5 +1,5 @@
 'use client';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useRef, useContext, useEffect, useMemo, useState } from 'react';
 import type { PostgrestError } from '@supabase/supabase-js';
 import { friendlyDbError, useFin } from '@/components/finance/FinanceProvider';
 import { addDays, todayIso } from '@/lib/format';
@@ -42,9 +42,13 @@ export function TasksProvider({ children }: { children: React.ReactNode }) {
   const [lists, setLists] = useState<TaskList[]>([]);
   const [items, setItems] = useState<ListItem[]>([]);
 
+  // Conta as alterações feitas: se o usuário mexeu de novo enquanto buscávamos os dados,
+  // descartamos essa resposta (já atrasada) e esperamos a próxima, para nada "desmarcar sozinho".
+  const muts = useRef(0);
   const refresh = useCallback(async () => {
     const h = household.id;
     if (!h) return;
+    const seen = muts.current;
     const since = addDays(todayIso(), -45);
     const [t, r, c, l, i] = await Promise.all([
       sb.from('tasks').select(TASK_COLS).eq('household_id', h).or(`done_at.is.null,due_date.gte.${since}`)
@@ -54,6 +58,7 @@ export function TasksProvider({ children }: { children: React.ReactNode }) {
       sb.from('lists').select('id,name,kind,color,daily_reset,sort').eq('household_id', h).order('sort').order('created_at'),
       sb.from('list_items').select('id,list_id,text,done_on,sort').eq('household_id', h).order('sort').order('created_at'),
     ]);
+    if (muts.current !== seen) return;
     const err = [t, r, c, l, i].find((x) => x.error)?.error;
     if (err) {
       const m = err.message.toLowerCase();
@@ -73,7 +78,9 @@ export function TasksProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => { refresh(); }, [refresh]);
 
   const exec = useCallback<Ctx['exec']>(async (op, okMsg) => {
+    const n = ++muts.current;
     const { error } = await op;
+    if (n !== muts.current && !error) { if (okMsg) toast(okMsg); return true; } // a alteração mais nova atualiza a tela
     if (error) {
       toast(friendlyDbError(error));
       await refresh();

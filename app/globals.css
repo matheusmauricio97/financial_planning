@@ -426,3 +426,15 @@ body{background:radial-gradient(55% 45% at 0% 0%,light-dark(rgba(150,200,110,.22
 .htrack{display:block;height:10px;border-radius:9999px;overflow:hidden}
 .htrack i{display:block;height:100%;border-radius:9999px}
 @media (max-width:600px){.hbar{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.hbar .htrack{grid-column:1/-1;grid-row:2}}
+
+/* listas: a linha inteira marca o item, com área de toque grande */
+.litem{padding:0;gap:4px}
+.lcheck{flex:1;display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 0;text-align:left;color:var(--ink);touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.lcheck .chk{width:30px;height:30px;font-size:16px;transition:background-color .2s var(--ease),border-color .2s var(--ease),transform .2s var(--ease)}
+.lcheck:active .chk{transform:scale(.88)}
+.lcheck .t>div{font-weight:500;font-size:17px}
+.litem.done .lcheck .t>div{text-decoration:line-through;color:var(--mut)}
+.litem:active{transform:none}
+.litem .del{width:44px;height:44px;flex:none}
+.hlist .t .lbar{display:block}
+.hlist .lico{flex:none}
