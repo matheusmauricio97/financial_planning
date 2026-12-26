@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useFin } from '@/components/finance/FinanceProvider';
 import { ConfirmButton, Sheet } from '@/components/finance/ui';
 import { DIAS, hm, MESES, pDate, PAL, todayIso } from '@/lib/format';
@@ -261,10 +262,23 @@ export function useListItems(list: TaskList) {
   const { sb } = useFin();
   const { items, setItems, itemDone, exec } = useTasks();
   const mine = items.filter((i) => i.list_id === list.id);
-  // A ordem é fixada quando a lista abre: marcar um item não faz ele pular de lugar
-  // (assim o próximo item não "foge" do dedo). Itens novos aparecem no topo.
-  const [order] = useState(() => [...mine.filter((i) => !itemDone(i, list)), ...mine.filter((i) => itemDone(i, list))].map((i) => i.id));
+  const arrange = (xs: ListItem[]) => [...xs.filter((i) => !itemDone(i, list)), ...xs.filter((i) => itemDone(i, list))].map((i) => i.id);
+  // Marcados vão para o fim, mas só um instante depois do último toque (com animação),
+  // para o próximo item não "fugir" do dedo enquanto a pessoa vai marcando.
+  const [order, setOrder] = useState(() => arrange(mine));
+  const latest = useRef(() => arrange(mine));
+  latest.current = () => arrange(mine);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const settle = () => {
+    const next = latest.current();
+    const apply = () => flushSync(() => setOrder(next));
+    const d = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    if (d.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) d.startViewTransition(apply);
+    else apply();
+  };
   const byId = new Map(mine.map((i) => [i.id, i]));
+  // itens novos (adicionados com a lista aberta) aparecem no topo
   const ordered = [...mine.filter((i) => !order.includes(i.id)).reverse(), ...order.map((id) => byId.get(id)).filter((i): i is ListItem => Boolean(i))];
   const p = listProgress(list, items, (i) => itemDone(i, list));
   const toggle = (it: ListItem) => {
@@ -272,6 +286,8 @@ export function useListItems(list: TaskList) {
     try { navigator.vibrate?.(8); } catch {}
     setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, done_on } : x)));
     exec(sb.from('list_items').update({ done_on }).eq('id', it.id));
+    clearTimeout(timer.current);
+    timer.current = setTimeout(settle, 650);
   };
   return { mine, ordered, p, toggle, isDone: (it: ListItem) => itemDone(it, list) };
 }
@@ -279,7 +295,7 @@ export function useListItems(list: TaskList) {
 /** Linha de item com check (a linha inteira marca). */
 export function ListItemRow({ it, on, onToggle, onDelete }: { it: ListItem; on: boolean; onToggle: () => void; onDelete?: () => void }) {
   return (
-    <div className={`li litem ${on ? 'done' : ''}`}>
+    <div className={`li litem ${on ? 'done' : ''}`} style={{ viewTransitionName: `li-${it.id}` } as React.CSSProperties}>
       <button className="lcheck" role="checkbox" aria-checked={on} onClick={onToggle}>
         <span className={`chk ${on ? 'on' : ''}`} aria-hidden>{on ? '✓' : ''}</span>
         <span className="t"><div>{it.text}</div></span>
